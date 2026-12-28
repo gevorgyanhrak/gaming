@@ -5,10 +5,13 @@ namespace App\Gameplay\Bots;
 use App\Enums\BotDifficulty;
 use App\Models\BotProfile;
 use App\Models\Game;
+use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
 
 /**
- * Picks an enabled bot that plays the game at the requested difficulty.
+ * Picks an enabled bot that plays the game at the requested difficulty. Every AI player plays one game only,
+ * its home game (owner, 2026-12-28): a Blot player is never met at a Nardi table. A bot without a home game
+ * plays whatever its game settings list.
  */
 class BotSelector
 {
@@ -17,10 +20,8 @@ class BotSelector
      */
     public function pick(Game $game, BotDifficulty $difficulty, array $exclude = []): BotProfile
     {
-        $bot = BotProfile::query()
-            ->where('is_enabled', true)
+        $bot = $this->playersOf($game, $difficulty)
             ->whereNotIn('id', $exclude)
-            ->whereHas('gameProfiles', fn ($q) => $q->where('game_id', $game->id)->where('difficulty', $difficulty)->where('is_enabled', true))
             ->inRandomOrder()
             ->first();
 
@@ -29,7 +30,7 @@ class BotSelector
 
     /**
      * $count bots for one table, every one a different bot (so no two seats share a name). When too few
-     * bots play the game at this difficulty, other bots that play the game fill the seats; they still
+     * bots play the game at this difficulty, the game's other bots fill the seats; they still
      * play at the table's difficulty, which is set per seat. Only when the game has fewer bots than
      * seats does the same bot sit down more than once.
      *
@@ -67,9 +68,7 @@ class BotSelector
         foreach (Game::query()->where('is_enabled', true)->orderBy('sort_order')->get() as $game) {
             $needed = max(1, $game->max_players - 1);
             foreach (BotDifficulty::cases() as $difficulty) {
-                $bots = BotProfile::query()->where('is_enabled', true)
-                    ->whereHas('gameProfiles', fn ($q) => $q->where('game_id', $game->id)->where('difficulty', $difficulty)->where('is_enabled', true))
-                    ->count();
+                $bots = $this->playersOf($game, $difficulty)->count();
                 if ($bots > 0 && $bots < $needed) {
                     $shortages[] = ['game' => $game->name, 'difficulty' => $difficulty, 'bots' => $bots, 'needed' => $needed];
                 }
@@ -86,10 +85,8 @@ class BotSelector
      */
     private function anyFor(Game $game, array $exclude): ?BotProfile
     {
-        return BotProfile::query()
-            ->where('is_enabled', true)
+        return $this->playersOf($game)
             ->whereNotIn('id', $exclude)
-            ->whereHas('gameProfiles', fn ($q) => $q->where('game_id', $game->id)->where('is_enabled', true))
             ->inRandomOrder()
             ->first();
     }
@@ -102,10 +99,22 @@ class BotSelector
     public function difficulties(Game $game): array
     {
         return collect(BotDifficulty::cases())
-            ->filter(fn (BotDifficulty $d) => BotProfile::query()->where('is_enabled', true)
-                ->whereHas('gameProfiles', fn ($q) => $q->where('game_id', $game->id)->where('difficulty', $d)->where('is_enabled', true))
-                ->exists())
+            ->filter(fn (BotDifficulty $d) => $this->playersOf($game, $d)->exists())
             ->values()
             ->all();
+    }
+
+    /**
+     * The game's own enabled bots, at one difficulty or any.
+     *
+     * @return Builder<BotProfile>
+     */
+    private function playersOf(Game $game, ?BotDifficulty $difficulty = null): Builder
+    {
+        return BotProfile::query()
+            ->where('is_enabled', true)
+            ->where(fn ($q) => $q->where('home_game_id', $game->id)->orWhereNull('home_game_id'))
+            ->whereHas('gameProfiles', fn ($q) => $q->where('game_id', $game->id)->where('is_enabled', true)
+                ->when($difficulty !== null, fn ($q) => $q->where('difficulty', $difficulty)));
     }
 }

@@ -19,7 +19,7 @@ class ListBotProfiles extends ListRecords
             return null;
         }
 
-        return 'Too few bots for a full table, so other bots fill in: '.implode('; ', array_map(
+        return 'Too few bots with this home game for a full table: '.implode('; ', array_map(
             fn (array $s) => "{$s['game']} · {$s['difficulty']->name}: {$s['bots']} of {$s['needed']}",
             $shortages,
         )).'.';

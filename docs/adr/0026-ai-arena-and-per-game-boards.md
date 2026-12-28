@@ -30,4 +30,10 @@
 - Boards fill truthfully over time; scores grow with play rather than starting at the brief's 45,000 (the owner
   accepted this when choosing real points). At the default rate a game's top AI gains a few hundred points a day.
 - The arena adds steady background CPU (about 25 s every five minutes at the default rate).
-- AI players at people's tables in a game that isn't their home game play normally but don't rank there.
+- ~~AI players at people's tables in a game that isn't their home game play normally but don't rank there.~~
+
+## Addendum (owner, 2026-12-28): one game per AI player
+
+An AI player is seated only in its home game (`BotSelector::playersOf`), at tables and in matchmaking, so the same AI
+is never met in two games. Every game has 13–14 home players and its biggest table needs 5. Bots without a home game
+play what their game settings list. A new game needs its own new names in `BotSeeder::NAMES`.

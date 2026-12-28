@@ -51,7 +51,7 @@ class BotProfile extends Model
     }
 
     /**
-     * The one game whose board this AI player can appear on (it plays others for people, unranked).
+     * The one game this AI player plays and is ranked in (BotSelector, Rankings).
      *
      * @return BelongsTo<Game, $this>
      */

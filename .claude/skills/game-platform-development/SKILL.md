@@ -15,7 +15,7 @@ Read only what the step needs. Deeper references are the files named here; backe
 | Engine (pure PHP: state in, action in, state out) | `apps/api/app/Games/<G>/Engine/<G>Engine.php` | 2-seat board: `Checkers`; cards/many seats: `Durak`; chips: `Poker`, `Blackjack` |
 | Bot (`BotStrategy`, sees only `viewFor($seat)`) | `app/Games/<G>/Bot/<G>Bot.php` | `PokerBot` |
 | Definition + ServiceProvider | `app/Games/<G>/<G>Definition.php`, register in `bootstrap/providers.php` | `PokerDefinition` |
-| Catalog row, modes, bot profiles | `database/seeders/{GameSeeder,GameModeSeeder,BotSeeder}.php` (idempotent; `BotSeeder` adds profiles for games without any) | — |
+| Catalog row, modes, bot profiles | `database/seeders/{GameSeeder,GameModeSeeder,BotSeeder}.php` (idempotent; `BotSeeder`: add ~13 new names, an AI player plays only its home game) | — |
 | Board UI | `apps/web/src/games/<slug>/<G>Board.tsx` + `boards`/`traits` in `games/registry.ts` | `poker/PokerBoard.tsx` |
 | Art | `features/catalog/components/GameArt.tsx` (SVG scene per slug) | — |
 | i18n | `apps/web/src/shared/i18n/locales/{en,ru,hy}.json`, keys under `<slug>.*` | — |

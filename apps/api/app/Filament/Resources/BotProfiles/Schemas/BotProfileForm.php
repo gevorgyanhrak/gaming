@@ -40,12 +40,12 @@ class BotProfileForm
                             ->helperText('Pace and style (poker bluffing and raising, blackjack bet size) — never strength.'),
                         Select::make('home_game_id')->label('Home game')
                             ->relationship('homeGame', 'name')
-                            ->helperText('The only game whose leaderboard this AI player appears on; it earns its points there (also in the AI arena). It still plays other games for people, unranked.'),
+                            ->helperText('The only game this AI player plays and is ranked in (also in the AI arena). List that game under Games too, with its level.'),
                         Toggle::make('is_enabled')->label('Enabled')->default(true),
                     ]),
                 Section::make('Games')
                     ->columnSpan(2)
-                    ->description('Which games this bot plays, and how strongly.')
+                    ->description('How strongly this bot plays its home game. Other games listed here count only while it has no home game.')
                     ->schema([
                         Repeater::make('gameProfiles')
                             ->relationship()

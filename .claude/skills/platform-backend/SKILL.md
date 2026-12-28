@@ -57,7 +57,7 @@ description: How game-platform's shared backend systems work — Fishka wallet, 
   `game_participants.ai_controlled`: at 3+ seats with another person, away → AI holds the seat until presence/move,
   Leave → Loss and AI finishes the seat (chip tables keep cash-out); 2-player games never. `playedByAi()` drives
   `GameScheduler`/`BotTurnJob`; held seats' moves use `auto:ai{version}` ids (no XP).
-- Bots: `BotSeeder::NAMES` seeds 100 bots (Armenian names/handles, level from `BotSeeder::level(name)`, stable); every bot plays every game at Hard — AI is only seated at the game's highest difficulty, so a bot at Easy/Medium never plays.
+- Bots: `BotSeeder::NAMES` seeds 152 bots (Armenian names/handles, level from `BotSeeder::level(name)`, stable); a bot is seated only in its `home_game_id` (owner 2026-12-28; `BotSelector::playersOf`), at Hard — AI is only seated at the game's highest difficulty, so a bot at Easy/Medium never plays.
 - Bots: `BotSelector::pickMany` never seats the same bot twice while the game has enough bots (borrows
   other levels; difficulty is per seat); admin Bots list warns about shortages. A chess-clock flag-fall
   is a `loss`; per-turn timer timeouts and leaving are `abandoned` ("Timed out").

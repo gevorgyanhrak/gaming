@@ -12,7 +12,8 @@ use Illuminate\Database\Seeder;
 
 /**
  * The AI players: 150 bots with Armenian names and handles, each at its own level — at the table they look
- * like any other player. Every bot plays every game at the strongest level (AI always plays at it, ADR 0021).
+ * like any other player. Each plays only its home game (BotSelector), at
+ * the strongest level (AI always plays at it, ADR 0021): a new game needs new names here, about 13, to have AI.
  * Administrators rename, add or disable bots.
  * Idempotent and non-destructive: existing bots and their game settings are left as they are.
  */
@@ -74,7 +75,7 @@ class BotSeeder extends Seeder
     }
 
     /**
-     * Every AI player without a home game gets one (the one board it can appear on), spread evenly over the games
+     * Every AI player without a home game gets one (the one game it plays and is ranked in), spread evenly over the games
      * that have an engine: always the game with the fewest home players so far. Admins can change it later.
      */
     private function assignHomeGames(): void

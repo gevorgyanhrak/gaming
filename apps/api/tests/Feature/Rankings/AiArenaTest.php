@@ -1,6 +1,8 @@
 <?php
 
 use App\Gameplay\Arena\AiArena;
+use App\Gameplay\Bots\AiPlayers;
+use App\Gameplay\Bots\BotSelector;
 use App\Models\BotProfile;
 use App\Models\Game;
 use Database\Seeders\BotSeeder;
@@ -22,6 +24,25 @@ it('gives every AI player one home game, spread evenly, so no AI can be on two b
     foreach (BotProfile::query()->get() as $bot) {
         expect($bot->gameProfiles()->where('game_id', $bot->home_game_id)->exists())->toBeTrue();
     }
+});
+
+it('seats an AI player only in its home game, with enough of them for every game\'s biggest table', function () {
+    $seated = [];
+    foreach (Game::query()->where('is_enabled', true)->get() as $game) {
+        $needed = max(1, $game->max_players - 1);
+        // Every home player of the game is offered, and nobody else's.
+        $all = BotProfile::query()->where('home_game_id', $game->id)->pluck('id')->sort()->values()->all();
+        $players = array_map(fn (array $s) => $s['bot']->id, app(AiPlayers::class)->seats($game, count($all)));
+        sort($players);
+
+        expect(count($all))->toBeGreaterThanOrEqual($needed)
+            ->and($players)->toBe($all);
+        $seated = [...$seated, ...$players];
+    }
+
+    expect($seated)->not->toBeEmpty()
+        ->and(array_unique($seated))->toHaveCount(count($seated))
+        ->and(app(BotSelector::class)->shortages())->toBe([]);
 });
 
 it('plays a whole real game between home AI players and scores each seat once, for that game only', function () {
