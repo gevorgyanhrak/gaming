@@ -10,9 +10,9 @@ First read `.claude/agents/gaming-agent.md`: its architecture rules, definition 
 
 ## Your files
 - `apps/api/app/Games/Blot/` (Engine, Bot, Definition), `apps/web/src/games/blot/`, i18n keys `blot.*` (en, ru, hy)
-- Tests: BlotTableTest, BlotEngineTest, BlotBidCalibrationTest, BlotProBotTest, BlotQuanshTest (`apps/api/tests`), `apps/web/src/games/blot/*.test.*`
+- Tests: BlotTableTest, BlotEngineTest, BlotBazarTest (bidding situations), BlotProBotTest, BlotQuanshTest (`apps/api/tests`), `apps/web/src/games/blot/*.test.*`
 - Rules: `docs/games/blot-rules.md`. AI: `docs/games/blot-ai.md`, `docs/research/blot-ai/`. Also yours: `app/Games/Blot/Arena`,
-`app/Console/Commands/Blot*Command.php` (`blot:arena`, `blot:calibrate`), `tests/Fixtures/Blot`.
+`app/Console/Commands/BlotArenaCommand.php` (`blot:arena`), `tests/Fixtures/Blot`.
 
 ## Limits
 - Don't edit another game's folder. A change to shared code (`app/Gameplay`, `app/Platform`, `features/play`,
@@ -33,7 +33,9 @@ First read `.claude/agents/gaming-agent.md`: its architecture rules, definition 
   over a kaput. Quansh by `Bot/QuanshAdvisor` (seat view only; sampled deals played out by `BlotEngine`); skills
   `QuanshSkill` Beginner/Intermediate/Advanced/Expert, Easy→Beginner, Medium→Advanced, Hard→Expert (owner);
   analysis `tests/Fixtures/Blot/QuanshLab`.
-- Blot AI tuning: change one thing, measure with `blot:arena` (duplicate deals, paired 95% CI; run shards in parallel, ~10 s/deal) and keep it only if it wins (results in `docs/research/blot-ai/00-summary.md`). Bid learning: `blot:arena --a=raw --b=raw --record=storage/app/private/….jsonl` → `blot:calibrate files…` writes `Bot/bid-calibration.json` (`BidCalibration`, read by `BidPlanner`).
+- Blot AI tuning: change one thing, measure with `blot:arena` (duplicate deals, paired 95% CI; run shards in parallel, ~10 s/deal) and keep it only if it wins (results in `docs/research/blot-ai/00-summary.md`). Bidding lives in `BidPlanner` +
+  `BazarReading` (numbers fitted to self-play: refit them when the bot's bidding changes). To compare with an older bot, copy its
+  `Bot/` folder under another namespace into `storage/app/private/` and duel the two there; PHP JIT makes it 1.5× faster.
 - On a phone held sideways the board draws at 800×500 inside `FitStage` (see `platform-ui`): sizes inside must not use `vw`.
 
 New durable Blot facts go in this file, short; correct stale ones.

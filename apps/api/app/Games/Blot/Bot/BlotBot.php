@@ -15,7 +15,8 @@ use App\Games\Blot\Engine\BlotCards;
  * plays revealed (CardMemory), deals the cards it can't see in ways that fit all of that and the bazar
  * (DealSampler), plays each possibility out with the real rules (Simulator) and picks what gives its pair
  * the best expected result over the whole deal —
- * - bazar: every trump, Boy, number and kaput priced with the table's scoring (BidPlanner);
+ * - bazar: every trump, Boy, number and kaput priced with the table's scoring, the way the bazar is likely to
+ *   go on included (BidPlanner, BazarReading);
  * - Quansh and Sur: the chance the contract fails or is made and what doubling gains (QuanshAdvisor);
  * - each card: every legal card played to the end of the deal on each sample (CardSearch).
  * It declares every combination it holds. Hard (the level AI plays at) samples the most; Medium fewer;
@@ -27,9 +28,8 @@ final class BlotBot implements ActsOutOfTurn, BotStrategy, PacesThinking
     /**
      * @param  bool  $research  the techniques adopted from docs/research/blot-ai (exact endgame, merged
      *                          candidates); off only to measure them in the arena
-     * @param  bool  $calibrated  bid with what self-play taught (BidCalibration); off for self-play itself
      */
-    public function __construct(private readonly bool $research = true, private readonly bool $calibrated = true) {}
+    public function __construct(private readonly bool $research = true) {}
 
     /** The raw chance its last bid is made (null after any other action): what self-play records. */
     public ?float $bidChance = null;
@@ -47,7 +47,7 @@ final class BlotBot implements ActsOutOfTurn, BotStrategy, PacesThinking
         foreach ($legalActions as $action) {
             $legal[$action->type] = $action;
         }
-        [$bids, $sur, $cards] = $difficulty === BotDifficulty::Hard ? [24, 48, 40] : [12, 24, 16];
+        [$bids, $sur, $cards] = $difficulty === BotDifficulty::Hard ? [100, 48, 40] : [40, 24, 16];
 
         if ($view['phase'] === 'bidding') {
             // Quansh when the opponents' contract is judged to fail (QuanshAdvisor), otherwise bid or pass.
@@ -55,7 +55,7 @@ final class BlotBot implements ActsOutOfTurn, BotStrategy, PacesThinking
                 return $legal['contra'];
             }
 
-            $planner = new BidPlanner($this, $this->calibrated ? BidCalibration::load() : null);
+            $planner = new BidPlanner($this);
             $action = $planner->choose($view, $legal, $legalActions, $bids, $random);
             $this->bidChance = $action->type === 'bid' || $action->type === 'kaput' ? $planner->chance : null;
 

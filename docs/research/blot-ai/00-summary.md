@@ -62,9 +62,23 @@ Bidding with the learned chances against the raw ones (400 fresh duplicate deals
 (`blot:arena --record`, `blot:calibrate`, `BidCalibration`, read only when `Bot/bid-calibration.json` exists).
 Likely why: a uniform correction also shifts what passing and the opponents' bids are worth, which it doesn't model.
 
+## Bidding rebuilt (2026-12-28) — the first clear gain since the look-ahead
+
+What self-play showed first: with the partner holding the contract the AI bid over it in about half its turns, often on a very
+weak hand; predicted points of a partner's contract were 11 too low; the hand formula said almost nothing about Boy.
+
+| Version (against the bot of 2026-11-13, sai per deal, 95%) | Deals | Result |
+|---|---|---|
+| Opponents and partner bid on in the look-ahead, taken at face value | 200 | −17.14 ± 3.29 — it bid on nothing, counting on a rescue |
+| Learned hand worth and bazar reading, 100 deals per decision | 300 | +4.20 ± 2.46 |
+| … and a bid worth the worse of "it stands" and "the bazar goes on" | 600 | +3.27 ± 1.60 |
+| … and it says only what its partner will hear correctly (**shipped**) | 600 fresh | **+4.54 ± 1.72** |
+
+Contracts made: 76% (old bot at the same tables: 62%); Quansh right 71% (47%). All against our own older bot: nothing here
+measures it against people. Method and numbers: `docs/games/blot-ai.md`, "Reading the bazar".
+
 ## Next candidates (not done; ranked)
 
-1. Learn the whole bid choice, not one probability: per hand features (trumps, top trumps, aces, declarations,
-   seat) → realised sai of each bid, from self-play, and compare with the look-ahead's price.
+1. Partnership signals: what a discard or a raise says, agreed with the owner first; then refit `BazarReading`.
 2. Reuse samples between tricks of a deal (speed, then spend the time on more samples).
 3. ISMCTS only after the above; tuning weights pro-vs-pro on fresh seeds.

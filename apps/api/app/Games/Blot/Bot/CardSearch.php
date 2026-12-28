@@ -34,7 +34,7 @@ final class CardSearch
      */
     public function __construct(BlotBot $bot = new BlotBot, private readonly bool $exact = true, private readonly bool $merge = true)
     {
-        $this->sampler = new DealSampler($bot);
+        $this->sampler = new DealSampler;
         $this->simulator = new Simulator($bot);
         $this->endgame = new EndgameSolver;
     }
@@ -72,8 +72,7 @@ final class CardSearch
         $memory = new CardMemory($view);
         $team = $memory->seat % 2;
         $totals = array_fill_keys($cards, 0.0);
-        for ($n = 0; $n < $samples; $n++) {
-            $hands = $this->sampler->sample($memory, $view, $random);
+        foreach ($this->sampler->samples($memory, $view, $samples, $random) as $hands) {
             $base = $this->simulator->state($view, $hands, $this->sampler->original($hands, $view));
             foreach ($cards as $card) {
                 $state = $this->simulator->act($base, $memory->seat, new Action('play', ['card' => $card]), $random);

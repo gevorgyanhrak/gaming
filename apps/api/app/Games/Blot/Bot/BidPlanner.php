@@ -7,16 +7,23 @@ use App\Gameplay\Random\RandomSource;
 use App\Games\Blot\Engine\BlotEngine;
 
 /**
- * Bids by expected result, not by fixed rules: deals the 27 cards it can't see in ways that fit the bazar so
- * far (the partner's and the opponents' bids and passes), plays each deal out with every possible trump and
- * Boy (Simulator), and from what its pair took prices every contract it may bid — each number, each suit,
- * kaput — with the table's own scoring (BlotEngine::score). It bids the best one when it beats letting the
- * bazar stand by a margin; otherwise it passes.
+ * Bids by expected result, not by fixed rules. It deals the cards it can't see in ways that fit the bazar so
+ * far (DealSampler), and for every bid it may make — and for passing — lets the bazar go on as those four
+ * hands would likely speak it (BazarReading::goesOn: opponents outbid it or say Quansh, its partner raises),
+ * then scores the contract the bazar ends in with the table's own scoring (BlotEngine::score), from that deal
+ * played out with that trump (Simulator). It makes the best bid when it beats passing by a margin.
  */
 final class BidPlanner
 {
-    /** How much better than passing a bid must look (sai): the bazar may still go on against it. */
+    /** How much better than passing a bid must look (sai). */
     private const MARGIN = 1.0;
+
+    /**
+     * It says what its partner will hear (BazarReading): no bid a hand like its own is read as (almost) never
+     * making, and no pass on a hand that is read as (almost) always opening. Without this the look-ahead opened
+     * on nothing to disturb the opponents and passed strong hands, and no partner could follow it.
+     */
+    private const HEARD = 0.05;
 
     /**
      * A kaput only when nearly every deal takes all eight tricks: the look-ahead plays every seat by the quick
@@ -27,20 +34,23 @@ final class BidPlanner
     /** Numbers above the lowest legal one worth pricing. */
     private const SPAN = 14;
 
-    /** The raw chance (share of sampled deals) that the last chosen bid is made: self-play records it. */
+    /** The raw chance (share of sampled deals) that the last chosen bid is made if it stands: self-play records it. */
     public float $chance = 0.0;
 
     private readonly DealSampler $sampler;
 
     private readonly Simulator $simulator;
 
-    /**
-     * @param  BidCalibration|null  $calibration  what self-play taught about its own chances (null: raw estimates)
-     */
-    public function __construct(BlotBot $bot = new BlotBot, private readonly ?BidCalibration $calibration = null)
+    private readonly BazarReading $reading;
+
+    /** @var array<string, array{points: array<int, int|float>, tricks: array<int, int|float>, decl: array<int, int|float>, belote: array<int, int|float>}> per deal, trump and pair: what each pair took */
+    private array $played = [];
+
+    public function __construct(BlotBot $bot = new BlotBot)
     {
-        $this->sampler = new DealSampler($bot);
+        $this->sampler = new DealSampler;
         $this->simulator = new Simulator($bot);
+        $this->reading = new BazarReading;
     }
 
     /**
@@ -53,7 +63,7 @@ final class BidPlanner
         $plan = $this->plan($view, $legal, $actions, $samples, $random);
         $this->chance = $plan['chance'];
 
-        return $plan['best'] !== null && $plan['value'] >= $plan['pass'] + self::MARGIN ? $plan['best'] : $legal['pass'];
+        return $plan['best'] !== null && ($plan['opens'] || $plan['value'] >= $plan['pass'] + self::MARGIN) ? $plan['best'] : $legal['pass'];
     }
 
     /**
@@ -62,97 +72,152 @@ final class BidPlanner
      * @param  array<string, mixed>  $view
      * @param  array<string, Action>  $legal
      * @param  list<Action>  $actions
-     * @return array{best: Action|null, value: float, pass: float, chance: float, options: array<string, float>}
+     * @return array{best: Action|null, value: float, pass: float, chance: float, opens: bool, options: array<string, float>}
      */
     public function plan(array $view, array $legal, array $actions, int $samples, RandomSource $random): array
     {
         $seat = (int) $view['seat'];
         $team = $seat % 2;
-        $memory = new CardMemory($view);
         $kaputs = array_values(array_filter($actions, fn (Action $a) => $a->type === 'kaput'));
         $range = $legal['bid'] ?? null;
-        $suits = $range !== null ? BlotEngine::BID_SUITS : array_map(fn (Action $a) => (string) $a->payload['suit'], $kaputs);
+        $deals = $this->sampler->samples(new CardMemory($view), $view, $samples, $random);
+        $strengths = array_map(fn (array $hands) => array_map(fn (array $hand) => $this->reading->strengths($hand), $hands), $deals);
+        $this->played = [];
 
-        $deals = [];
-        for ($n = 0; $n < $samples; $n++) {
-            $deals[] = $this->sampler->sample($memory, $view, $random);
-        }
+        // What a contract leads to, on average: if it stands, and as the bazar would likely go on from it.
+        $stands = fn (array $contract): float => $this->average($deals, fn (int $n, array $hands) => $this->score($view, $contract, $n, $hands, $team, $random));
+        $goesOn = function (?array $contract, int $passes) use ($deals, $strengths, $seat, $team, $view, $random): float {
+            return $this->average($deals, function (int $n, array $hands) use ($contract, $passes, $strengths, $seat, $team, $view, $random): float {
+                $final = $this->reading->goesOn($contract, ($seat + 1) % 4, $passes, $hands, $strengths[$n], $random);
 
-        // What letting the bazar stand gives: the current contract played out, or nothing (a redeal).
-        $pass = 0.0;
-        if ($view['contract'] !== null) {
-            foreach ($deals as $hands) {
-                $pass += $this->simulator->value($this->simulator->finish($this->simulator->state($view, $hands), $random), $team);
-            }
-            $pass /= $samples;
-        }
+                return $final === null ? 0.0 : $this->score($view, $final, $n, $hands, $team, $random);
+            });
+        };
+        $pass = (int) ($view['passes'] ?? 0) + 1;
+        $passing = $pass >= 4 && $view['contract'] === null ? 0.0 : $goesOn($view['contract'], $pass);
+
+        $holder = $view['contract'] === null ? 'none' : ($view['contract']['team'] === $team ? 'partner' : 'opponents');
+        $mine = $this->reading->strengths(array_values($view['hand']));
 
         $options = [];
         $best = null;
         $bestValue = -INF;
-        $bestChance = 0.0;
-        foreach ($suits as $suit) {
-            // One play-out per deal with this trump; then every price of it from what the pair took.
-            $outcomes = [];
-            foreach ($deals as $hands) {
-                $state = $this->simulator->state($view, $hands);
-                $opening = $range !== null
-                    ? new Action('bid', ['suit' => $suit, 'value' => (int) $range->payload['min']])
-                    : new Action('kaput', ['suit' => $suit]);
-                $final = $this->simulator->finish($this->simulator->act($state, $seat, $opening, $random), $random);
-                $outcomes[] = $this->outcome($final['last_hand']);
-            }
-
+        $chosen = null;
+        foreach ($range !== null ? BlotEngine::BID_SUITS : array_map(fn (Action $a) => (string) $a->payload['suit'], $kaputs) as $suit) {
+            $contract = ['seat' => $seat, 'team' => $team, 'value' => 0, 'suit' => $suit === 'N' ? null : $suit, 'kaput' => false, 'doubled' => 0];
             $prices = [];
             if ($range !== null) {
                 $top = min((int) $range->payload['max'], (int) $range->payload['min'] + self::SPAN);
                 foreach (range((int) $range->payload['min'], $top) as $value) {
-                    $prices[] = [new Action('bid', ['suit' => $suit, 'value' => $value]), ['team' => $team, 'value' => $value, 'suit' => $suit === 'N' ? null : $suit, 'kaput' => false, 'doubled' => 0]];
+                    if ($this->reading->bids($mine[$suit], $value, $holder, saidAnyway: false) < self::HEARD) {
+                        break;
+                    }
+                    $prices[] = [new Action('bid', ['suit' => $suit, 'value' => $value]), [...$contract, 'value' => $value]];
                 }
             }
-            $sweeps = count(array_filter($outcomes, fn (array $o) => $o['tricks'][$team] === 8)) / max(1, count($outcomes));
             foreach ($kaputs as $kaput) {
-                if ($kaput->payload['suit'] === $suit && $sweeps >= self::KAPUT_SURE) {
-                    $prices[] = [$kaput, ['team' => $team, 'value' => BlotEngine::KAPUT, 'suit' => $suit === 'N' ? null : $suit, 'kaput' => true, 'doubled' => 0]];
+                if ($kaput->payload['suit'] === $suit && $this->share($view, $deals, $contract, $random, fn (array $o) => $o['tricks'][$team] === 8) >= self::KAPUT_SURE) {
+                    $prices[] = [$kaput, [...$contract, 'value' => BlotEngine::KAPUT, 'kaput' => true]];
                 }
             }
-            foreach ($prices as [$action, $contract]) {
-                $made = [];
-                $failed = [];
-                $ifFailed = 0.0;
-                foreach ($outcomes as $o) {
-                    $stopped = $contract['kaput'] && $o['tricks'][$team] < 8;
-                    [$scored, $ok, , $noTricks, $bid, , $declSai] = BlotEngine::score($contract, $o['points'], $o['tricks'], $o['decl'], $o['belote'], $stopped);
-                    $result = $scored[$team] - $scored[1 - $team] + ($noTricks ? -Simulator::MATCH : 0);
-                    $ok ? $made[] = $result : $failed[] = $result;
-                    // The same deal had the contract failed: the defenders take the bid, 16 and every declaration.
-                    $ifFailed += -($bid + 16 + $declSai[0] + $declSai[1]) + intdiv((int) $o['belote'][$team], 10) - intdiv((int) $o['belote'][1 - $team], 10);
-                }
-                $chance = count($made) / max(1, count($outcomes));
-                $value = (array_sum($made) + array_sum($failed)) / $samples;
-                if ($this->calibration !== null && ! $contract['kaput'] && $made !== []) {
-                    // What self-play says this chance really is: move that much weight between making and failing.
-                    $failedMean = $failed !== [] ? array_sum($failed) / count($failed) : $ifFailed / count($outcomes);
-                    $value += ($this->calibration->chance($chance) - $chance) * (array_sum($made) / count($made) - $failedMean);
-                }
+            foreach ($prices as [$action, $said]) {
+                // The worse of the two: a bid never counts on the opponents rescuing it by bidding on (measured in
+                // the arena: counting on it made the AI bid on nothing), but does count their Quansh.
+                $value = min($stands($said), $goesOn($said, 0));
                 $options[$action->type.':'.$suit.':'.($action->payload['value'] ?? 'K')] = $value;
                 if ($value > $bestValue) {
-                    [$best, $bestValue, $bestChance] = [$action, $value, $chance];
+                    [$best, $bestValue, $chosen] = [$action, $value, $said];
                 }
             }
         }
+        $chance = $chosen === null ? 0.0 : $this->share($view, $deals, $chosen, $random, fn (array $o) => $chosen['kaput']
+            ? $o['tricks'][$team] === 8
+            : $o['points'][$team] + $o['decl'][$team] + $o['belote'][$team] >= $chosen['value'] * 10);
 
-        return ['best' => $best, 'value' => $best === null ? -INF : $bestValue, 'pass' => $pass, 'chance' => $bestChance, 'options' => $options];
+        $opens = $holder === 'none' && $this->reading->bids(max($mine), BlotEngine::MIN_BID, $holder) > 1 - self::HEARD;
+
+        return ['best' => $best, 'value' => $bestValue, 'pass' => $passing, 'chance' => $chance, 'opens' => $opens, 'options' => $options];
     }
 
     /**
-     * What each pair took in a played deal, for pricing contracts.
+     * @param  list<array<int, list<string>>>  $deals
+     * @param  callable(int, array<int, list<string>>): float  $value
+     */
+    private function average(array $deals, callable $value): float
+    {
+        $total = 0.0;
+        foreach ($deals as $n => $hands) {
+            $total += $value($n, $hands);
+        }
+
+        return $total / count($deals);
+    }
+
+    /**
+     * The share of the deals whose play-out in $contract passes $test.
      *
-     * @param  array<string, mixed>  $last
+     * @param  array<string, mixed>  $view
+     * @param  list<array<int, list<string>>>  $deals
+     * @param  array<string, mixed>  $contract
+     * @param  callable(array<string, mixed>): bool  $test
+     */
+    private function share(array $view, array $deals, array $contract, RandomSource $random, callable $test): float
+    {
+        $count = 0;
+        foreach ($deals as $n => $hands) {
+            $count += $test($this->outcome($view, $contract, $n, $hands, $random)) ? 1 : 0;
+        }
+
+        return $count / count($deals);
+    }
+
+    /**
+     * What $contract is worth to $team on one deal (sai), the match included when the deal ends it.
+     *
+     * @param  array<string, mixed>  $view
+     * @param  array<string, mixed>  $contract
+     * @param  array<int, list<string>>  $hands
+     */
+    private function score(array $view, array $contract, int $n, array $hands, int $team, RandomSource $random): float
+    {
+        $o = $this->outcome($view, $contract, $n, $hands, $random);
+        $bidders = (int) $contract['team'];
+        $stopped = $contract['kaput'] && $o['tricks'][$bidders] < 8;
+        [$scored, $made, , $noTricks] = BlotEngine::score($contract, $o['points'], $o['tricks'], $o['decl'], $o['belote'], $stopped);
+        $value = $scored[$team] - $scored[1 - $team];
+        $totals = [$view['scores'][0] + $scored[0], $view['scores'][1] + $scored[1]];
+        $winner = match (true) {
+            $noTricks => 1 - $bidders,
+            $contract['kaput'] && $contract['doubled'] > 0 && $made => $bidders,
+            max($totals) >= $view['target'] && $totals[0] !== $totals[1] => $totals[0] > $totals[1] ? 0 : 1,
+            default => null,
+        };
+
+        return $value + ($winner === null ? 0 : ($winner === $team ? Simulator::MATCH : -Simulator::MATCH));
+    }
+
+    /**
+     * What each pair took with this trump and this pair bidding, played out once per deal: the number bid
+     * changes only the scoring.
+     *
+     * @param  array<string, mixed>  $view
+     * @param  array<string, mixed>  $contract
+     * @param  array<int, list<string>>  $hands
      * @return array{points: array<int, int|float>, tricks: array<int, int|float>, decl: array<int, int|float>, belote: array<int, int|float>}
      */
-    private function outcome(array $last): array
+    private function outcome(array $view, array $contract, int $n, array $hands, RandomSource $random): array
     {
+        $trump = $contract['suit'];
+        $team = (int) $contract['team'];
+        $key = $n.':'.($trump ?? 'N').':'.$team;
+        if (isset($this->played[$key])) {
+            return $this->played[$key];
+        }
+        // Four passes on the contract start the play. The bidder is any seat of the pair: play is the same.
+        $state = $this->simulator->state($view, $hands);
+        $state['contract'] = ['seat' => $team, 'team' => $team, 'value' => BlotEngine::MIN_BID, 'suit' => $trump, 'kaput' => false, 'doubled' => 0];
+        [$state['phase'], $state['passes']] = ['bidding', 3];
+        $last = $this->simulator->finish($state, $random)['last_hand'];
         $decl = [0, 0];
         foreach ($last['declarations'] as $declaration) {
             if ($declaration['counted']) {
@@ -160,7 +225,7 @@ final class BidPlanner
             }
         }
 
-        return [
+        return $this->played[$key] = [
             'points' => $last['card_points'],
             'tricks' => $last['tricks'],
             'decl' => $decl,

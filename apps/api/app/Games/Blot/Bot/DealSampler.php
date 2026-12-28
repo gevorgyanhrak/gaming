@@ -3,40 +3,50 @@
 namespace App\Games\Blot\Bot;
 
 use App\Gameplay\Random\RandomSource;
-use App\Games\Blot\Engine\BlotEngine;
 
 /**
  * Ways the hidden cards could lie, as far as a seat can tell: every card it hasn't seen goes to a seat that
  * may hold it (CardMemory: voids, the trump limit, shown cards), each hand gets as many as it has, and
- * deals that fit the bazar are kept more often (rejection sampling: a bidder's hand is usually worth their
- * bid; someone who passed seldom held a hand that could comfortably bid).
+ * deals that fit the bazar are kept more often (BazarReading: a bidder's hand is usually worth their bid).
  */
 final class DealSampler
 {
-    private const FIT_TRIES = 12;
+    /** Deals tried for each one kept. */
+    private const POOL = 8;
 
-    public function __construct(private readonly BlotBot $bot = new BlotBot) {}
+    public function __construct(private readonly BazarReading $reading = new BazarReading) {}
 
     /**
+     * $samples deals that fit the bazar: POOL times as many are dealt, and each is taken as often as it fits
+     * (systematic resampling), so a long bazar shapes the hands without a likely deal crowding out the rest.
+     *
      * @param  array<string, mixed>  $view
-     * @return array<int, list<string>> current hands of all four seats
+     * @return list<array<int, list<string>>> current hands of all four seats, per deal
      */
-    public function sample(CardMemory $memory, array $view, RandomSource $random, bool $readPasses = true): array
+    public function samples(CardMemory $memory, array $view, int $samples, RandomSource $random): array
     {
-        $best = null;
-        $bestFit = -1.0;
-        for ($try = 0; $try < self::FIT_TRIES; $try++) {
-            $hands = $this->deal($memory, $view, $random);
-            $fit = $this->likelihood($this->original($hands, $view), $view, $readPasses);
-            if ($random->int(1, 1000) <= (int) round($fit * 1000)) {
-                return $hands;
-            }
-            if ($fit > $bestFit) {
-                [$best, $bestFit] = [$hands, $fit];
+        $pool = [];
+        $weights = [];
+        for ($n = 0; $n < $samples * self::POOL; $n++) {
+            $pool[] = $hands = $this->deal($memory, $view, $random);
+            $weights[] = $this->likelihood($this->original($hands, $view), $view);
+        }
+        $step = array_sum($weights) / $samples;
+        $mark = $step * $random->int(0, 999) / 1000;
+        $deals = [];
+        $sum = 0.0;
+        foreach ($weights as $i => $weight) {
+            $sum += $weight;
+            while ($sum > $mark && count($deals) < $samples) {
+                $deals[] = $pool[$i];
+                $mark += $step;
             }
         }
+        while (count($deals) < $samples) {
+            $deals[] = $pool[array_key_last($pool)];   // rounding of the last mark
+        }
 
-        return $best ?? $this->deal($memory, $view, $random);
+        return $deals;
     }
 
     /**
@@ -160,48 +170,14 @@ final class DealSampler
     }
 
     /**
-     * How well dealt hands fit the bazar. Never zero: people over- and underbid.
+     * How well dealt hands fit the bazar (BazarReading). Never zero: people over- and underbid.
      *
      * @param  array<int, list<string>>  $hands  as dealt
      * @param  array<string, mixed>  $view
      */
-    public function likelihood(array $hands, array $view, bool $readPasses): float
+    public function likelihood(array $hands, array $view, bool $readPasses = true): float
     {
-        $seat = (int) $view['seat'];
-        $weight = 1.0;
-        $lowest = BlotEngine::MIN_BID;
-        $holder = null;
-        foreach ($view['bids'] ?? [] as $bid) {
-            $who = (int) $bid['seat'];
-            if ($bid['type'] === 'pass' && $who === $holder) {
-                continue;   // the bidder saying "OK" to their own bid tells nothing about their hand
-            }
-            $isBid = $bid['type'] === 'bid' || $bid['type'] === 'kaput';
-            $value = $bid['type'] === 'kaput' ? BlotEngine::KAPUT : (int) ($bid['value'] ?? 0);
-            if ($who !== $seat && $isBid) {
-                $suit = $bid['suit'] === 'N' ? null : (string) $bid['suit'];
-                $weight *= max(0.05, $this->sigmoid(($this->bot->strength($hands[$who], $suit) - ($value * 10 - 20)) / 15));
-            } elseif ($who !== $seat && $bid['type'] === 'pass' && $readPasses) {
-                $best = max(array_map(fn (string $s) => $this->bot->strength($hands[$who], $s === 'N' ? null : $s), BlotEngine::BID_SUITS));
-                $weight *= max(0.1, 1 - 0.85 * $this->sigmoid(($best - ($lowest * 10 + 20)) / 15));
-            } elseif ($who !== $seat && $bid['type'] === 'contra' && ($view['contract']['suit'] ?? null) !== null) {
-                // A Quansh is said holding defence in their trump.
-                $trump = (string) $view['contract']['suit'];
-                $top = count(array_intersect(['J'.$trump, '9'.$trump, 'A'.$trump, 'T'.$trump], $hands[$who]));
-                $weight *= [0.15, 0.4, 0.8, 1.0, 1.0][$top];
-            }
-            if ($isBid) {
-                $lowest = $value + 1;
-                $holder = $who;
-            }
-        }
-
-        return $weight;
-    }
-
-    private function sigmoid(float $x): float
-    {
-        return 1 / (1 + exp(-$x));
+        return $this->reading->likelihood($hands, $view, $readPasses);
     }
 
     /**

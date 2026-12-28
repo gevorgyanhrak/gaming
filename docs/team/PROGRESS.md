@@ -10,6 +10,12 @@ tests and build before pushing; keep the agent files current (`.claude/agents/`,
 
 ## Now
 
+**Owner 2026-12-28 "make the Blot bots play like masters; think up the scenarios yourself":**
+- [x] 1–2. Bidding rebuilt from self-play (`BazarReading`, `BidPlanner`) with a set of bidding situations as tests
+      (`BlotBazarTest`): +4.54 ± 1.72 sai a deal against the old bot on 600 fresh deals — this commit.
+- [ ] 3. Partnership signals (raises, discards): needs the owner's conventions. [ ] 4. A second self-play round.
+      [ ] 5. The owner plays against it and reports mistakes.
+
 **Owner 2026-12-28 "separate the agents by game, keep them small":** the one big gaming-agent file is split — [x] 11 game
 agents + `slots-agent`, shared knowledge in the skills `platform-backend`, `platform-ui`, `live-checks` — 99b1f13; [x] an AI player
 plays only its home game (`BotSelector::playersOf`, ADR 0026 addendum; 13–14 per game) — this commit.

@@ -31,8 +31,9 @@ plays whatever the engine allows. Where the references differ from the game or e
   not following suit → none of it; not trumping when it had to → no trumps; not beating a trump when it had to →
   nothing higher (a cap on its trumps).
 - **DealSampler** — deals the unseen cards so every constraint holds (most constrained cards first, each placed only
-  where the rest still fit — Hall's condition over the three hidden hands, so a constraint is never dropped), then keeps
-  deals that fit the bazar more often (rejection sampling on how likely each bid, pass and Quansh was with that hand).
+  where the rest still fit — Hall's condition over the three hidden hands, so a constraint is never dropped). Eight times
+  as many deals as needed are dealt and each is taken as often as it fits the bazar (systematic resampling).
+- **BazarReading** — what the bazar says about hands, and how it is likely to go on ("Reading the bazar" below).
 - **Simulator** — plays a sampled deal to its end with the real engine (declarations, blot, kaput stop, scoring,
   match-ending deals), every seat using the quick card rules (`BlotBot::card`), and scores it for a pair.
 - **CardSearch** — every legal card × every sampled deal, played to the end; the card with the best average result
@@ -42,23 +43,32 @@ plays whatever the engine allows. Where the references differ from the game or e
   (e.g. a doubled contract has already failed), the card search and the exact endgame break the tie by the pair's
   card points (`CardSearch::POINT`, 0.0001 sai a point — below any real difference over 40 sampled deals), then by
   the cheapest card. Before, a decided deal fell straight to "cheapest card", which looked like not counting.
-- **BidPlanner** — plays each sampled deal out with every trump and Boy, then prices each number and kaput with
-  the table's scoring (`BlotEngine::score`) and bids the best one when it beats letting the bazar stand.
+- **BidPlanner** — prices every number, suit, Boy and kaput with the table's scoring (`BlotEngine::score`) over 100 sampled
+  deals, twice: if the contract stands, and as the bazar would likely go on (opponents outbid or say Quansh, the partner
+  raises). A bid is worth the **worse** of the two: counting on the opponents to rescue a bid lost 17 sai a deal in the
+  arena. It bids when that beats passing by 1 sai, and only what its partner will hear correctly (`HEARD`): no opening on
+  nothing, no pass on a hand that should open.
 - **QuanshAdvisor** — Quansh by the expected gain over a pass and the chance the contract fails (also used before
   the look-ahead engine); **Sur** by the same with the Quansh read as defence in the trump.
 - **Thinking time** (`PacesThinking`): a forced card ~0.5–0.9 s, a choice 1–2.5 s, the bazar 1.2–3.8 s, Sur 1.8–3.4 s.
 
-Levels: Hard (what AI plays at) samples the most (bazar 24, Sur 48, cards 40 deals); Medium fewer; Easy is the
+Levels: Hard (what AI plays at) samples the most (bazar 100, Sur 48, cards 40 deals); Medium fewer; Easy is the
 former rule-based bot (`ClassicBlotBot`), also the arena baseline.
 
-## Learning from self-play
+## Reading the bazar (2026-12-28)
 
-The look-ahead's chance that a contract is made (share of sampled deals) is biased: its simulated players are
-simpler than the real ones. Self-play measures that bias: `blot:arena N --a=raw --b=raw --record=file` notes, for
-every deal, the chance the final contract's bidder gave it and whether it was made; `blot:calibrate files…` turns
-the notes into ten bands (`Bot/bid-calibration.json`, `BidCalibration`, each band pulled towards its raw chance by
-10 deals' worth of trust). `BidPlanner` then prices each number bid with the learned chance in place of the raw one
-(kaput keeps its own rule). No table file = raw chances. Kept only if the arena shows the calibrated AI winning.
+`BazarReading` holds numbers fitted to the AI's own play, not guesses:
+
+- `worth(hand, suit)` — the points a pair takes on average when this hand names that suit: least squares over 20,000 random
+  deals played out. The old hand formula was as good for suits (R² 0.33) but nearly blind for Boy (0.11 against 0.29).
+- `bids(worth, number, holder)` — how often such a hand bids, by who holds the contract (nobody, the partner, an
+  opponent), and how clearly the suit named is the hand's best: logistic fits to 16,000 bazar decisions of self-play.
+  A pass over the partner's bid therefore says little ("fine with me"); a pass over an opponent's bid says a lot.
+
+What was wrong before: every pass read as a weak hand and the partner's contract judged about 11 points too low, so the
+AI took the bazar off its partner half the time, often holding nothing; only 24 deals per decision, so the best of 75
+options was mostly luck. An earlier try to correct only the chance of making a contract (`BidCalibration`) gained nothing
+and is removed.
 
 ## Measuring it
 

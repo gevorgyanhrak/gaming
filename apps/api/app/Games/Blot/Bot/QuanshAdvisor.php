@@ -236,31 +236,7 @@ final class QuanshAdvisor
      */
     private function likelihood(array $hands, array $view, bool $readPasses): float
     {
-        $seat = (int) $view['seat'];
-        $weight = 1.0;
-        $lowest = BlotEngine::MIN_BID;
-        foreach ($view['bids'] as $bid) {
-            $who = (int) $bid['seat'];
-            $isBid = $bid['type'] === 'bid' || $bid['type'] === 'kaput';
-            $value = $bid['type'] === 'kaput' ? BlotEngine::KAPUT : (int) ($bid['value'] ?? 0);
-            if ($who !== $seat && $isBid) {
-                $suit = $bid['suit'] === 'N' ? null : (string) $bid['suit'];
-                $weight *= max(0.05, $this->sigmoid(($this->bot->strength($hands[$who], $suit) - ($value * 10 - 20)) / 15));
-            } elseif ($who !== $seat && $bid['type'] === 'pass' && $readPasses) {
-                $best = max(array_map(fn (string $s) => $this->bot->strength($hands[$who], $s === 'N' ? null : $s), BlotEngine::BID_SUITS));
-                $weight *= max(0.1, 1 - 0.85 * $this->sigmoid(($best - ($lowest * 10 + 20)) / 15));
-            }
-            if ($isBid) {
-                $lowest = $value + 1;
-            }
-        }
-
-        return $weight;
-    }
-
-    private function sigmoid(float $x): float
-    {
-        return 1 / (1 + exp(-$x));
+        return (new BazarReading)->likelihood($hands, $view, $readPasses);
     }
 
     /**
@@ -369,15 +345,16 @@ final class QuanshAdvisor
      */
     public function judgeSur(array $view, int $samples, RandomSource $random): array
     {
-        $sampler = new DealSampler($this->bot);
+        $sampler = new DealSampler;
         $simulator = new Simulator($this->bot);
         $memory = new CardMemory($view);
         $seat = $memory->seat;
         $team = $seat % 2;
+        $deals = $sampler->samples($memory, $view, $samples, $random);
         $made = 0;
         $gain = 0.0;
         for ($n = 0; $n < $samples; $n++) {
-            $state = $simulator->state($view, $sampler->sample($memory, $view, $random));
+            $state = $simulator->state($view, $deals[$n]);
             $pass = $simulator->finish($simulator->act($state, $seat, new Action('pass'), $random), $random);
             $sur = $simulator->finish($simulator->act($state, $seat, new Action('recontra'), $random), $random);
             $made += $pass['last_hand']['made'] ? 1 : 0;
