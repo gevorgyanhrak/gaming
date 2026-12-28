@@ -30,7 +30,8 @@ Choices where the sources disagree or are silent are marked **(choice)**.
 - A bid is a number from 8 to 80 (owner, 2026-11-12; × 10 the points the pair promises) with a trump suit or **no-trump**. Each bid is at least 1
   higher than the last; suits don't rank. Partners may raise each other. A player who passed may bid again later.
 - **Kaput** (25): the pair will take all 8 tricks. A bid of its own, not a number: it outbids any number, and after a
-  kaput only another kaput (any player, any suit or Boy), a pass or Quansh (owner, 2026-11-12; terz.am). It still scores 25.
+  kaput only another kaput with the next number — 26, 27, … (any player, any suit or Boy; owner, 2026-12-28; reblot.am) —
+  a pass or Quansh. The number is what the bid is worth.
 - **Contra (Քուանշ)** — an opponent of the pair holding the contract, **at any moment of the bazar, not only on their
   turn** (owner, 2026-11-12; all three references place Quansh in the bazar, none during play); it ends the bidding. Then **either player of the
   contract pair** may say **recontra (Սուր)**, in turn: the first of them after the Quansh, and if they pass, their
@@ -52,11 +53,11 @@ Order: trump J 9 A 10 K Q 8 7; others A 10 K Q J 9 8 7. 152 card points + 10 for
 - **A trump lead must be beaten** (owner, 2026-12-28; reblot.am, terz.am): with a trump higher than the best one on the
   table you must play a higher one, over your partner's trump too (terz.am says so; reblot.am's partner exception is only
   about trumping another suit). Nothing higher: any trump.
-- Without the led suit (owner, 2026-11-14):
+- Without the led suit (owner, 2026-11-14 and 2026-12-28):
   - your partner is winning the trick → any card;
   - an opponent is winning with a card of another suit → you must trump (any trump); no trump → any card;
-  - an opponent is winning with a trump → you must play a higher trump if you have one; with only lower trumps or
-    none → any card (you are never forced to undertrump).
+  - an opponent is winning with a trump → you must play a higher trump if you have one, otherwise any trump
+    (owner, 2026-12-28; reblot.am — until then any card); no trump → any card.
 - No-trump games: just follow suit.
 - The highest trump wins the trick, otherwise the highest card of the led suit; the winner leads.
 
@@ -70,7 +71,7 @@ Order: trump J 9 A 10 K Q 8 7; others A 10 K Q J 9 8 7. 152 card points + 10 for
 - Only the pair with the best single declaration scores, and then all of its declarations. Best = more points; four of
   a kind beats a sequence of equal points; then the higher top card; then a sequence in trumps; then the first holder
   counting from the dealer's left.
-- **Blot** (K + Q of trumps in one hand, trump games): 20 for the holder's pair, always. "Blot" is announced as the
+- **Blot** (K + Q of trumps in one hand, trump games): 20 for the holder's pair (after a Quansh: for the deal's winners). "Blot" is announced as the
   holder plays the first of the two, "Reblot" with the second; from the first, everyone knows who holds it.
 - Every call, the contract, declarations (with their cards), Blot/Reblot, chakhel and each trick go into the deal's
   public log, the same for all players and after a reconnect.
@@ -87,7 +88,8 @@ Order: trump J 9 A 10 K Q 8 7; others A 10 K Q J 9 8 7. 152 card points + 10 for
   their declarations. Taking every trick: base 25 and the defenders get no card sai.
 - **Made with contra/recontra:** bidders = bid × m + 16 (25 for all tricks) + both pairs' declarations; defenders 0.
 - **Failed:** bidders 0; defenders = bid × m + 16 + both pairs' declarations (25 when the bidders took no trick).
-- Blot's 2 sai always go to its holder's pair. A kaput contract counts its bid as 25.
+- Blot's 2 sai go to its holder's pair, made or failed; after a Quansh the deal's winners take them (owner, 2026-12-28).
+  A kaput contract counts its bid as 25 (more when raised over a kaput).
 
 ## Match
 - Cumulative sai to the **target** (301; 101/151/201 as table options). After a deal, if a pair has reached the target

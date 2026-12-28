@@ -13,8 +13,10 @@ tests and build before pushing; keep the agent files current (`.claude/agents/`,
 **Owner 2026-12-28 "check all of Blot's rules, play it and find the bugs":**
 - [x] Every rule compared with reblot.am, terz.am and belote.club; an independent referee (`BlotRefereeTest`) follows whole
       matches. Fixed: a trump lead must be beaten when possible (table and AI); a pair can't win the match by failing its own
-      contract — this commit. The rules text on the game page needs migration `2026_12_28_150000` (not run on dev).
-- [ ] Owner to decide: blot's 2 sai when its holder's pair loses the deal; a kaput over a kaput without a higher number.
+      contract — 793f237.
+- [x] Owner's answers: after a Quansh the deal's winners take blot; a kaput over a kaput takes the next number (26, 27, …);
+      a player who must trump plays a trump even if it can't win; rules text updated (migrations `2026_12_28_150000` and
+      `_160000`, run on dev by path at the owner's word; the Softbet ones stay pending) — this commit.
 
 **Owner 2026-12-28 "make the Blot bots play like masters; think up the scenarios yourself":**
 - [x] 1–2. Bidding rebuilt from self-play (`BazarReading`, `BidPlanner`) with a set of bidding situations as tests

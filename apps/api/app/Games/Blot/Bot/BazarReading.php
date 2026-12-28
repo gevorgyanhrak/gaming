@@ -129,7 +129,7 @@ final class BazarReading
                 }
             }
             if ($isBid) {
-                $lowest = ($bid['type'] === 'kaput' ? BlotEngine::KAPUT : (int) $bid['value']) + 1;
+                $lowest = (int) $bid['value'] + 1;
                 $contract = ['seat' => $who, 'suit' => (string) $bid['suit'], 'doubled' => 0];
             } elseif ($bid['type'] === 'contra' && $contract !== null) {
                 $contract['doubled'] = 1;

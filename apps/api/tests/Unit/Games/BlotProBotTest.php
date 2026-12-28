@@ -226,16 +226,17 @@ it('9 · remembers who has no cards of a suit, and never deals them one', functi
     }
 });
 
-it('reads a discard over an opponent\'s trump as "no higher trump", not "no trumps"', function () {
+it('reads a discard over an opponent\'s trump as "no trumps"', function () {
     // Hearts are trumps. Seat 3 leads a spade, seat 0 trumps with the 9, seat 1 (no spades) discards a diamond.
     $history = [[[3, 'KS'], [0, '9H'], [1, '7D'], [2, '8S']]];
-    $state = proEndgame(proFill([0 => ['9H', 'AS', 'TS', 'QS', 'JS', 'AC', 'TC'], 1 => ['7D', '8H', '7H', 'KC', 'QC', 'JC', '9C']]), $history, [], 'H', 0, 1);
+    $state = proEndgame(proFill([0 => ['9H', 'AS', 'TS', 'QS', 'JS', 'AC', 'TC'], 1 => ['7D', 'KD', 'QD', 'KC', 'QC', 'JC', '9C']]), $history, [], 'H', 0, 1);
     $state['hands'] = array_map(fn (array $h) => array_values(array_diff($h, ['KS', '9H', '7D', '8S'])), $state['hands']);
     $memory = new CardMemory((new BlotEngine)->viewFor($state, 3));
 
-    expect($memory->mayHold(1, '7H'))->toBeTrue()          // may still hold lower trumps
-        ->and($memory->mayHold(1, 'JH'))->toBeFalse()      // but not the jack, which beats the nine
-        ->and($memory->mayHold(1, 'AH'))->toBeTrue();      // the ace is below the nine
+    // Any trump had to be played, a lower one too (owner, 2026-12-28).
+    expect($memory->mayHold(1, '7H'))->toBeFalse()
+        ->and($memory->mayHold(1, 'JH'))->toBeFalse()
+        ->and($memory->mayHold(2, '7H'))->toBeTrue();
 });
 
 it('reads a low trump on a trump lead as "nothing higher"', function () {

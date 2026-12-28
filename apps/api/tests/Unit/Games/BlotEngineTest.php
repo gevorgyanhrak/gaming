@@ -40,7 +40,7 @@ function blotContract(array $hands, string $suit = 'H', int|string $value = 8, i
 {
     $state = blot();
     $state['hands'] = $hands;
-    $state = $value === 'kaput' ? blotAct($state, 'kaput', ['suit' => $suit]) : blotAct($state, 'bid', ['value' => $value, 'suit' => $suit]);
+    $state = $value === 'kaput' ? blotAct($state, 'kaput', ['suit' => $suit, 'value' => 25]) : blotAct($state, 'bid', ['value' => $value, 'suit' => $suit]);
     if ($doubled === 0) {
         return blotAct(blotAct(blotAct(blotAct($state, 'pass'), 'pass'), 'pass'), 'pass');
     }
@@ -194,10 +194,10 @@ dataset('trick cases', [
     // 3 · Opponent winning with a plain card: must trump, with any trump.
     'opponent winning with a plain card: any trump' => [['7S', 'AS'], ['7C', 'JC', '8D'], ['7C', 'JC']],
     'opponent winning, no trumps: any card' => [['7S', 'AS'], ['8D', '7H'], ['8D', '7H']],
-    // 4 · Opponent winning with a trump: overtrump if possible, otherwise any card.
+    // 4 · Opponent winning with a trump: overtrump if possible, otherwise any trump (owner, 2026-12-28).
     'opponent trumped, holds a higher trump: must overtrump' => [['7S', '9C'], ['7C', 'JC', '8D'], ['JC']],
     'opponent trumped, two higher trumps: either' => [['7S', 'AC'], ['9C', 'JC', '7C', '8D'], ['9C', 'JC']],
-    'opponent trumped, only lower trumps: any card' => [['7S', '9C'], ['7C', '8C', '8D'], ['7C', '8C', '8D']],
+    'opponent trumped, only lower trumps: still a trump' => [['7S', '9C'], ['7C', '8C', '8D'], ['7C', '8C']],
     'opponent trumped, no trumps: any card' => [['7S', '9C'], ['8D', '7H'], ['8D', '7H']],
     // 5 · A trump lead must be beaten when possible, the partner's trump too (owner, 2026-12-28; reblot.am, terz.am).
     'trump led: only the higher trumps' => [['QC', '7C'], ['8C', 'KC', 'AC', '8D'], ['KC', 'AC']],
@@ -369,7 +369,7 @@ it('takes number bids above 24, and a kaput over any number', function () {
         ->and(blotTypes($state, 2))->toBe(['bid', 'kaput', 'kaput', 'kaput', 'kaput', 'kaput', 'pass', 'contra']);
 
     // Kaput is its own bid, not a number, and still beats the 30.
-    $state = blotAct($state, 'kaput', ['suit' => 'H']);
+    $state = blotAct($state, 'kaput', ['suit' => 'H', 'value' => 25]);
     expect($state['contract'])->toMatchArray(['seat' => 2, 'team' => 0, 'value' => BlotEngine::KAPUT, 'kaput' => true, 'suit' => 'H']);
 });
 
@@ -380,14 +380,14 @@ it('offers only kaput over an 80, the top number', function () {
 });
 
 it('takes after a kaput only another kaput, a pass or a contra', function () {
-    $state = blotAct(blot(), 'kaput', ['suit' => 'D']);
+    $state = blotAct(blot(), 'kaput', ['suit' => 'D', 'value' => 25]);
 
     expect($state['contract'])->toMatchArray(['value' => 25, 'kaput' => true, 'suit' => 'D'])
         ->and(blotTypes($state))->toBe(['kaput', 'kaput', 'kaput', 'kaput', 'kaput', 'pass', 'contra'])
         ->and(fn () => blotAct($state, 'bid', ['value' => 26, 'suit' => 'S']))->toThrow(IllegalAction::class);
 
-    $state = blotAct($state, 'kaput', ['suit' => 'N']);   // seat 1 over it
-    expect($state['contract'])->toMatchArray(['seat' => 1, 'team' => 1, 'kaput' => true, 'suit' => null]);
+    $state = blotAct($state, 'kaput', ['suit' => 'N', 'value' => 26]);   // seat 1 over it
+    expect($state['contract'])->toMatchArray(['seat' => 1, 'team' => 1, 'value' => 26, 'kaput' => true, 'suit' => null]);
 });
 
 it('ends the bidding with a contra, leaving the contract pair recontra or pass', function () {
@@ -605,6 +605,27 @@ it('starts every deal with an empty log', function () {
     $next = (new BlotEngine)->resume($state, new SecureRandom)->state;
 
     expect($next['log'])->toBe([])->and($next['opener'])->toBeNull();
+});
+
+it('gives blot to the winners of a doubled deal, whoever held it', function (int $value, int $holder, array $scored) {
+    // Team 0 takes 124 card points under a Quansh.
+    $state = blotContract(HANDS, 'S', $value, doubled: 1);
+    $state = blotLastTrick($state, ['AD', '8D', '7D', 'QD'], [100, 38], [5, 2], belote: $holder);
+
+    expect($state['last_hand']['scored'])->toBe($scored);
+})->with([
+    'made, the defenders held it' => [8, 1, [8 * 2 + 16 + 2, 0]],
+    'failed, the bidders held it' => [16, 0, [0, 16 * 2 + 16 + 2]],
+]);
+
+it('takes a kaput over a kaput only with the next number, up to the top', function () {
+    $engine = new BlotEngine;
+    $state = blotAct(blot(), 'kaput', ['suit' => 'D', 'value' => 25]);
+    expect($engine->isLegal($state, 1, new Action('kaput', ['suit' => 'S', 'value' => 25])))->toBeFalse()
+        ->and($engine->isLegal($state, 1, new Action('kaput', ['suit' => 'S', 'value' => 26])))->toBeTrue();
+
+    $state['contract']['value'] = BlotEngine::MAX_BID;
+    expect(blotTypes($state))->toBe(['pass', 'contra']);
 });
 
 it('counts only the declarations of the pair with the best one', function (array $mine, array $theirs, int $winner) {

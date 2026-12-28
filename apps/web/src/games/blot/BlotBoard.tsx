@@ -15,7 +15,7 @@ import type { BoardProps } from '../registry'
 interface Contract {
   seat: number
   team: number
-  /** 25 for kaput. */
+  /** 25 for a kaput; a kaput over a kaput takes the next number. */
   value: number
   /** null: no-trump. */
   suit: Suit | null
@@ -84,7 +84,7 @@ export interface BlotView {
 export type LogEntry =
   | { type: 'pass' | 'contra' | 'recontra'; seat: number }
   | { type: 'bid'; seat: number; value: number; suit: Suit | 'N' }
-  | { type: 'kaput'; seat: number; suit: Suit | 'N' }
+  | { type: 'kaput'; seat: number; value: number; suit: Suit | 'N' }
   | ({ type: 'contract' } & Contract)
   | { type: 'declare'; seat: number; kind: Kind; points: number; cards: string[] }
   | { type: 'blot' | 'reblot' | 'chakhel'; seat: number; card: string }
@@ -102,7 +102,7 @@ type BlotAction =
   | { type: 'play'; card: string }
   | { type: 'pass' | 'contra' | 'recontra' }
   | { type: 'bid'; min: number; max: number }
-  | { type: 'kaput'; suit: Suit | 'N' }
+  | { type: 'kaput'; suit: Suit | 'N'; value: number }
   | { type: 'declare'; index: number }
 
 const BID_SUITS: (Suit | 'N')[] = ['S', 'H', 'D', 'C', 'N']
@@ -182,14 +182,17 @@ export default function BlotBoard({
   }
   const suitLabel = (suit: Suit | 'N' | null) =>
     suit === null || suit === 'N' ? t('blot.noTrumpShort') : suitText(suit)
+  // A kaput shows its number only once it was raised over another kaput.
+  const kaputText = (value?: number) =>
+    value && value > 25 ? `${t('blot.kaputShort')} ${value}` : t('blot.kaputShort')
   const contractText = (c: Contract) =>
-    `${c.kaput ? t('blot.kaputShort') : c.value} ${suitLabel(c.suit)}`
+    `${c.kaput ? kaputText(c.value) : c.value} ${suitLabel(c.suit)}`
   const lastBid = (seat: number) => [...view.bids].reverse().find((b) => b.seat === seat)
   const bidText = (b: BlotView['bids'][number]) =>
     b.type === 'bid' && b.value && b.suit
       ? `${b.value} ${suitLabel(b.suit)}`
       : b.type === 'kaput' && b.suit
-        ? `${t('blot.kaputShort')} ${suitLabel(b.suit)}`
+        ? `${kaputText(b.value)} ${suitLabel(b.suit)}`
         : t(`blot.call.${b.type}` as 'blot.call.pass')
   // The trick on the felt; between tricks the last one stays until the next card is played.
   const showingLast =
@@ -215,7 +218,7 @@ export default function BlotBoard({
         return { title: `${entry.value} ${suitLabel(entry.suit)}`, detail: t('blot.log.bid') }
       case 'kaput':
         return {
-          title: `${t('blot.kaput')} ${suitLabel(entry.suit)}`,
+          title: `${kaputText(entry.value)} ${suitLabel(entry.suit)}`,
           detail: t('blot.log.kaputBid'),
         }
       case 'contra':
@@ -939,7 +942,7 @@ export default function BlotBoard({
                 {isKaput ? (
                   // Kaput is its own bid, not a number: drawn as a red seal.
                   <span className="inline-block rounded-lg border border-[#ff9c8a]/60 bg-[#7a1f1f] px-3 py-0.5 text-lg font-extrabold tracking-wide text-[#ffd9cf] uppercase">
-                    {t('blot.kaputShort')}
+                    {kaputText(kaputs[0]?.value)}
                   </span>
                 ) : (
                   <span className="text-2xl font-extrabold text-gold-light tabular-nums">
@@ -1004,7 +1007,7 @@ export default function BlotBoard({
               chosen !== null &&
               send(
                 isKaput
-                  ? { type: 'kaput', suit: chosen }
+                  ? { type: 'kaput', suit: chosen, value: kaputs[0]?.value ?? 25 }
                   : { type: 'bid', value: bidValue, suit: chosen },
               )
             }

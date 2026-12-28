@@ -50,7 +50,7 @@ it('leaves the bazar to its partner holding a weak hand', function (array $said)
 })->with([
     'partner opened hearts' => [[['bid', 9, 'H'], ['pass']]],
     'partner opened Boy' => [[['bid', 9, 'N'], ['pass']]],
-    'partner outbid an opponent' => [[['pass'], ['bid', 8, 'C'], ['bid', 9, 'H'], ['pass'], ['pass']]],
+    'partner outbid an opponent' => [[['pass'], ['bid', 8, 'C'], ['bid', 9, 'H'], ['pass']]],
 ]);
 
 it('stays with its partner\'s Boy holding aces and no long suit', function () {

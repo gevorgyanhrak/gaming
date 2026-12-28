@@ -57,11 +57,13 @@ function refLegal(array $hand, array $trick, ?string $trump): array
         $win = refWinner($trick, $trump);
         $hasLed = str_contains(implode(' ', array_column(array_map(str_split(...), $hand), 1)), $led);
         $canBeat = array_filter($hand, fn ($c) => $c[1] === $trump && refBeats($c, $trick[$win], $trump)) !== [];
+        $hasTrump = array_filter($hand, fn ($c) => $c[1] === $trump) !== [];
         $partnerWins = $win === count($trick) - 2;
         $ok = match (true) {
             $hasLed && $led === $trump && $canBeat => $card[1] === $trump && refBeats($card, $trick[$win], $trump),
             $hasLed => $card[1] === $led,
-            $trump === null, $partnerWins, ! $canBeat => true,
+            $trump === null, $partnerWins, ! $hasTrump => true,
+            ! $canBeat => $card[1] === $trump,
             default => $card[1] === $trump && refBeats($card, $trick[$win], $trump),
         };
         if ($ok) {
@@ -186,6 +188,10 @@ function refereeMatch(callable $choose, SeededRandom $random, int $target): arra
             $side = $made ? $us : $them;
             $score[$side] = $bid + ($last && $tricks[$side] === 8 ? 25 : 16) + array_sum($bonus) / 10;
         }
+        if ($contract['doubled'] > 0) {
+            $side = $made ? $us : $them;
+            $blot = [$side => array_sum($blot), 1 - $side => 0];
+        }
         $totals = [$totals[0] + $score[0] + $blot[0] / 10, $totals[1] + $score[1] + $blot[1] / 10];
         expect($state['last_hand']['made'])->toBe($made)->and($state['scores'])->toEqual($totals);
 
@@ -225,7 +231,7 @@ it('agrees with an independent referee through matches of random but legal play'
             return match (true) {
                 $state['phase'] === 'answer' => $of($roll < 40 ? 'recontra' : 'pass')[0],
                 $of('contra') !== [] && $roll < 12 => $of('contra')[0],
-                $roll < 15 => $of('kaput')[$random->int(0, 4)],
+                $roll < 15 && $of('kaput') !== [] => $of('kaput')[$random->int(0, 4)],
                 $range !== null && $roll < 45 => new Action('bid', [
                     'suit' => BlotEngine::BID_SUITS[$random->int(0, 4)],
                     'value' => min($range->payload['max'], $range->payload['min'] + $random->int(0, 3)),

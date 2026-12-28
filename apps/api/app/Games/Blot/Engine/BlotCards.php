@@ -122,11 +122,11 @@ final class BlotCards
         if ($trump === null || $winning % 2 === count($played) % 2) {
             return $hand;
         }
-        // An opponent is winning: trump it, over any trump already there. No higher trump: any card (owner,
-        // 2026-11-14 — never forced to undertrump).
+        // An opponent is winning: trump it, over any trump already there if possible, otherwise with any trump
+        // (owner, 2026-12-28).
         $trumps = array_values(array_filter($hand, fn (string $c) => $c[1] === $trump));
 
-        return self::beating($trumps, $played[$winning], $led, $trump) ?: $hand;
+        return self::beating($trumps, $played[$winning], $led, $trump) ?: ($trumps ?: $hand);
     }
 
     /**

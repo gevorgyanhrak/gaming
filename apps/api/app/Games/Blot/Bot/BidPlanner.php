@@ -18,6 +18,9 @@ final class BidPlanner
     /** How much better than passing a bid must look (sai). */
     private const MARGIN = 1.0;
 
+    /** Taking the bazar off its partner must look clearly better: less is within the look-ahead's own noise. */
+    private const PARTNER_MARGIN = 4.0;
+
     /**
      * It says what its partner will hear (BazarReading): no bid a hand like its own is read as (almost) never
      * making, and no pass on a hand that is read as (almost) always opening. Without this the look-ahead opened
@@ -63,7 +66,10 @@ final class BidPlanner
         $plan = $this->plan($view, $legal, $actions, $samples, $random);
         $this->chance = $plan['chance'];
 
-        return $plan['best'] !== null && ($plan['opens'] || $plan['value'] >= $plan['pass'] + self::MARGIN) ? $plan['best'] : $legal['pass'];
+        $partners = $view['contract'] !== null && $view['contract']['team'] === (int) $view['seat'] % 2 && (int) $view['contract']['seat'] !== (int) $view['seat'];
+        $margin = $partners ? self::PARTNER_MARGIN : self::MARGIN;
+
+        return $plan['best'] !== null && ($plan['opens'] || $plan['value'] >= $plan['pass'] + $margin) ? $plan['best'] : $legal['pass'];
     }
 
     /**
@@ -117,7 +123,7 @@ final class BidPlanner
             }
             foreach ($kaputs as $kaput) {
                 if ($kaput->payload['suit'] === $suit && $this->share($view, $deals, $contract, $random, fn (array $o) => $o['tricks'][$team] === 8) >= self::KAPUT_SURE) {
-                    $prices[] = [$kaput, [...$contract, 'value' => BlotEngine::KAPUT, 'kaput' => true]];
+                    $prices[] = [$kaput, [...$contract, 'value' => (int) $kaput->payload['value'], 'kaput' => true]];
                 }
             }
             foreach ($prices as [$action, $said]) {
@@ -189,7 +195,7 @@ final class BidPlanner
         $winner = match (true) {
             $noTricks => 1 - $bidders,
             $contract['kaput'] && $contract['doubled'] > 0 && $made => $bidders,
-            max($totals) >= $view['target'] && $totals[0] !== $totals[1] => $totals[0] > $totals[1] ? 0 : 1,
+            max($totals) >= $view['target'] && $totals[0] !== $totals[1] && ($made || $totals[1 - $bidders] > $totals[$bidders]) => $totals[0] > $totals[1] ? 0 : 1,
             default => null,
         };
 

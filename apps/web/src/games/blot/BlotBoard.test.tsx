@@ -127,7 +127,7 @@ describe('BlotBoard', () => {
       }),
       [
         { type: 'bid', min: 10, max: 24 },
-        ...['S', 'H', 'D', 'C', 'N'].map((suit) => ({ type: 'kaput', suit })),
+        ...['S', 'H', 'D', 'C', 'N'].map((suit) => ({ type: 'kaput', suit, value: 25 })),
         { type: 'pass' },
         { type: 'contra' },
       ],
@@ -149,7 +149,7 @@ describe('BlotBoard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Bid kaput…' }))
     expect(screen.getByText(/^Kaput: your pair takes all 8 tricks/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Bid kaput in hearts' }))
-    expect(onAction).toHaveBeenLastCalledWith({ type: 'kaput', suit: 'H' })
+    expect(onAction).toHaveBeenLastCalledWith({ type: 'kaput', suit: 'H', value: 25 })
 
     await userEvent.click(screen.getByRole('button', { name: 'Quansh' }))
     expect(onAction).toHaveBeenLastCalledWith({ type: 'contra' })
@@ -167,7 +167,7 @@ describe('BlotBoard', () => {
       }),
       [
         { type: 'bid', min: 25, max: 80 },
-        ...['S', 'H', 'D', 'C', 'N'].map((suit) => ({ type: 'kaput', suit })),
+        ...['S', 'H', 'D', 'C', 'N'].map((suit) => ({ type: 'kaput', suit, value: 25 })),
         { type: 'pass' },
         { type: 'contra' },
       ],
@@ -184,11 +184,11 @@ describe('BlotBoard', () => {
         phase: 'bidding',
         contract: contract({ seat: 1, value: 25, suit: 'H', kaput: true }),
         trump: null,
-        bids: [{ seat: 1, type: 'kaput', suit: 'H' }],
-        log: [{ type: 'kaput', seat: 1, suit: 'H' }],
+        bids: [{ seat: 1, type: 'kaput', value: 25, suit: 'H' }],
+        log: [{ type: 'kaput', seat: 1, value: 25, suit: 'H' }],
       }),
       [
-        ...['S', 'H', 'D', 'C', 'N'].map((suit) => ({ type: 'kaput', suit })),
+        ...['S', 'H', 'D', 'C', 'N'].map((suit) => ({ type: 'kaput', suit, value: 26 })),
         { type: 'pass' },
         { type: 'contra' },
       ],
@@ -197,8 +197,9 @@ describe('BlotBoard', () => {
     expect(screen.getByText(/^Over a Kaput only another Kaput/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Higher bid' })).toBeDisabled()
     await userEvent.click(screen.getByRole('radio', { name: 'diamonds' }))
+    expect(screen.getByText('Kaput 26')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Bid kaput in diamonds' }))
-    expect(onAction).toHaveBeenLastCalledWith({ type: 'kaput', suit: 'D' })
+    expect(onAction).toHaveBeenLastCalledWith({ type: 'kaput', suit: 'D', value: 26 })
   })
 
   it('answers a contra with recontra or pass', async () => {

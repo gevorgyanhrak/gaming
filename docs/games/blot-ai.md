@@ -14,10 +14,10 @@ plays whatever the engine allows. Where the references differ from the game or e
 |---|---|---|---|---|
 | Card points, multipliers (×1/2/4, Boy ×2/3/5) | same | contra ×2, recontra ×4 | same | same |
 | Trump led: must you play a higher trump? | yes, if you can | yes, if you can | — | yes, if you can, over the partner's too (owner, 2026-12-28) |
-| Opponent trumped, you have only lower trumps | must still trump | any card | — | any card, never forced to undertrump (owner, 2026-11-14) |
+| Opponent trumped, you have only lower trumps | must still trump | any card | — | must still trump (owner, 2026-12-28) |
 | Trumping when the partner wins | not required | not required | — | not required |
 | Bidding ceiling | none stated | bids above 25 may include capot | — | 80 (owner) |
-| After a kaput bid | only kaput, with a higher number | the other team can't name another trump | — | only another kaput (any suit), pass or Quansh (owner) |
+| After a kaput bid | only kaput, with a higher number | the other team can't name another trump | — | only another kaput with the next number, pass or Quansh (owner, 2026-12-28) |
 | Kaput value | 25 instead of 16 ("+90") | capot 250 instead of 162 | 90 sai | 25 instead of 16 |
 | Declarations count | only the pair with the best one (+ blot always) | same; overlapping ones once | same, trump wins ties | same |
 | Four of a kind | J 200, 9 140, A 110, 10/K/Q 100 (Boy: A 190) | eights have "special power" | same as reblot | same as reblot (eights 0) |
@@ -46,7 +46,9 @@ plays whatever the engine allows. Where the references differ from the game or e
 - **BidPlanner** — prices every number, suit, Boy and kaput with the table's scoring (`BlotEngine::score`) over 100 sampled
   deals, twice: if the contract stands, and as the bazar would likely go on (opponents outbid or say Quansh, the partner
   raises). A bid is worth the **worse** of the two: counting on the opponents to rescue a bid lost 17 sai a deal in the
-  arena. It bids when that beats passing by 1 sai, and only what its partner will hear correctly (`HEARD`): no opening on
+  arena. It bids when that beats passing by 1 sai (4 to take
+  the bazar off its partner: 1 was within the look-ahead's noise, and a weak hand did it half the time; −0.04 ± 1.45 sai a deal
+  over 400 duplicate deals, so it costs nothing), and only what its partner will hear correctly (`HEARD`): no opening on
   nothing, no pass on a hand that should open.
 - **QuanshAdvisor** — Quansh by the expected gain over a pass and the chance the contract fails (also used before
   the look-ahead engine); **Sur** by the same with the Quansh read as defence in the trump.

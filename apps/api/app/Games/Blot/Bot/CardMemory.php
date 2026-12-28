@@ -202,11 +202,7 @@ final class CardMemory
         $highest = max(array_map(fn (string $c) => BlotCards::strength($c, $led, $this->trump), $cards));
         $trumped = $highest >= 100;   // an opponent's trump is winning
         if ($card[1] !== $this->trump) {
-            if ($trumped) {
-                $cap[$who] = min($cap[$who], $highest);   // Had to overtrump, didn't: nothing higher (may hold lower).
-            } else {
-                $voids[$who][$this->trump] = true;   // Had to trump, didn't: no trumps.
-            }
+            $voids[$who][$this->trump] = true;   // Had to trump, didn't: no trumps.
 
             return;
         }

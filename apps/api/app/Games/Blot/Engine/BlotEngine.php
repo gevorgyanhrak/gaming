@@ -23,13 +23,13 @@ use App\Gameplay\Random\RandomSource;
  * Phases: dealing (a pause while the table watches the deal, `deal_ms`) → bidding → answer (after Quansh: each player of the contract pair in turn may say Sur — ×4 — or
  * pass) → playing → over (a pause showing the deal's result) → the next deal. A kaput contract stops as
  * soon as the defenders take a trick ("kaput_failed"). Actions:
- * - bidding: bid {value from 8 up, suit S|H|D|C|N (no-trump)} (described as a range), kaput {suit} (over any number,
- *   and over a kaput), pass, contra;
+ * - bidding: bid {value from 8 up, suit S|H|D|C|N (no-trump)} (described as a range), kaput {suit, value} (25 over any
+ *   number; over a kaput the next number), pass, contra;
  * - answer: recontra, pass;
  * - playing: play {card}; before their first card a player may also declare {index} each combination the
  *   server lists for their hand; its cards are shown to the whole table at once.
  *
- * State: dealer, hand_no, phase, hands (hidden), bids, contract {seat, team, value (25 = kaput), suit
+ * State: dealer, hand_no, phase, hands (hidden), bids, contract {seat, team, value (25 or more for a kaput), suit
  * (null = no-trump), kaput, doubled 0|1|2}, passes, to_act, leader, trick, last_trick, tricks (count per
  * team), points (card points per team), available and declared_index (per seat, hidden), declared (per
  * seat), declarations_shown, played_first (per seat), belote (seat or null), opener (who opened the bazar),
@@ -100,8 +100,12 @@ final class BlotEngine implements GameEngine, HandlesTimeouts, HasOutOfTurnActio
                     $actions[] = new Action('bid', ['max' => self::MAX_BID, 'min' => $lowest]);
                 }
             }
-            foreach (self::BID_SUITS as $suit) {
-                $actions[] = new Action('kaput', ['suit' => $suit]);
+            // A kaput over a kaput takes the next number (owner, 2026-12-28), so the bazar always ends.
+            $kaput = $contract !== null && $contract['kaput'] ? $contract['value'] + 1 : self::KAPUT;
+            if ($kaput <= self::MAX_BID) {
+                foreach (self::BID_SUITS as $suit) {
+                    $actions[] = new Action('kaput', ['suit' => $suit, 'value' => $kaput]);
+                }
             }
             $actions[] = new Action('pass');
             if ($contract !== null && $contract['team'] !== $seat % 2) {
@@ -205,7 +209,7 @@ final class BlotEngine implements GameEngine, HandlesTimeouts, HasOutOfTurnActio
                 $state['contract'] = [
                     'seat' => $seat,
                     'team' => $seat % 2,
-                    'value' => $kaput ? self::KAPUT : (int) $action->payload['value'],
+                    'value' => (int) $action->payload['value'],
                     'suit' => $suit === 'N' ? null : $suit,
                     'kaput' => $kaput,
                     'doubled' => 0,
@@ -508,8 +512,10 @@ final class BlotEngine implements GameEngine, HandlesTimeouts, HasOutOfTurnActio
         } else {
             $scored[$defenders] = $bid + ($noTricks ? 25 : 16) + $declSai[0] + $declSai[1];
         }
-        $scored[0] += intdiv($belotePoints[0], 10);
-        $scored[1] += intdiv($belotePoints[1], 10);
+        // Blot stays with its holder's pair; after a Quansh the winners take it with everything else (owner, 2026-12-28).
+        foreach ([0, 1] as $team) {
+            $scored[$contract['doubled'] === 0 ? $team : ($made ? $bidders : $defenders)] += intdiv($belotePoints[$team], 10);
+        }
 
         return [$scored, $made, $allTricks, $noTricks, $bid, $cardSai, $declSai];
     }
