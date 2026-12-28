@@ -104,7 +104,8 @@ middle of games is fine.
   referrer policy.
 - For the SPA host, a Content Security Policy along the lines of `default-src 'self'; connect-src 'self'
   https://api.example.com wss://ws.example.com; img-src 'self' data: https:; style-src 'self'
-  'unsafe-inline'; frame-ancestors 'none'`.
+  'unsafe-inline'; frame-ancestors 'self'`. Not `'none'`: house slots (`/play/<id>/`) run in a frame of the
+  same site.
 - Expose only nginx (HTTPS) and Reverb (WSS). MySQL, both Redis instances and php-fpm stay on the
   private network; set Redis passwords.
 - Rate limits (login, codes, lookups, gameplay) are per IP or user; with a proxy in front they only work
