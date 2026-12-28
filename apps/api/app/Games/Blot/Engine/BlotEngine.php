@@ -345,36 +345,7 @@ final class BlotEngine implements GameEngine, HandlesTimeouts, HasOutOfTurnActio
      */
     public function playable(array $state, int $seat): array
     {
-        $hand = $state['hands'][$seat];
-        if ($state['trick'] === []) {
-            return $hand;
-        }
-        $trump = $state['contract']['suit'];
-        $played = array_column($state['trick'], 'card');
-        $led = $played[0][1];
-
-        $follow = array_values(array_filter($hand, fn (string $c) => $c[1] === $led));
-        if ($follow !== []) {
-            return $follow;
-        }
-        if ($trump === null) {
-            return $hand;
-        }
-        $winner = $state['trick'][BlotCards::winning($played, $trump)]['seat'];
-        if ($winner % 2 === $seat % 2) {
-            return $hand;    // the partner is winning: anything goes
-        }
-        $trumps = array_values(array_filter($hand, fn (string $c) => $c[1] === $trump));
-        if ($trumps === []) {
-            return $hand;
-        }
-        // An opponent is winning: trump it, overtrumping a trump on the table. Every trump beats a plain card,
-        // so a plain winner means any trump; a trump only the higher ones. No higher trump: any card (owner,
-        // 2026-11-14 — never forced to undertrump).
-        $highest = max(array_map(fn (string $c) => BlotCards::strength($c, $led, $trump), $played));
-        $beating = array_values(array_filter($trumps, fn (string $c) => BlotCards::strength($c, $led, $trump) > $highest));
-
-        return $beating ?: $hand;
+        return BlotCards::playable($state['hands'][$seat], array_column($state['trick'], 'card'), $state['contract']['suit']);
     }
 
     /**
@@ -618,7 +589,8 @@ final class BlotEngine implements GameEngine, HandlesTimeouts, HasOutOfTurnActio
             $noTricks => ['team' => $defenders, 'reason' => 'reverse_kaput'],
             // A contra'd kaput that is made wins the match.
             $contract['kaput'] && $contract['doubled'] > 0 && $made => ['team' => $bidders, 'reason' => 'kaput_contra'],
-            max($a, $b) >= $state['target'] && $a !== $b => ['team' => $a > $b ? 0 : 1, 'reason' => 'target_reached'],
+            // A pair can't win by failing its own contract (its blot could still carry it to the target): play on.
+            max($a, $b) >= $state['target'] && $a !== $b && ($made || $state['scores'][$defenders] > $state['scores'][$bidders]) => ['team' => $a > $b ? 0 : 1, 'reason' => 'target_reached'],
             default => null,
         };
 

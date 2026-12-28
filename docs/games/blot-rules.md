@@ -48,7 +48,10 @@ Choices where the sources disagree or are silent are marked **(choice)**.
 Order: trump J 9 A 10 K Q 8 7; others A 10 K Q J 9 8 7. 152 card points + 10 for the last trick = 162.
 
 ## Play
-- Follow suit if you can (any card of it, beating or not; a trump lead is followed with any trump).
+- Follow suit if you can: any card of it, beating or not.
+- **A trump lead must be beaten** (owner, 2026-12-28; reblot.am, terz.am): with a trump higher than the best one on the
+  table you must play a higher one, over your partner's trump too (terz.am says so; reblot.am's partner exception is only
+  about trumping another suit). Nothing higher: any trump.
 - Without the led suit (owner, 2026-11-14):
   - your partner is winning the trick → any card;
   - an opponent is winning with a card of another suit → you must trump (any trump); no trump → any card;
@@ -88,5 +91,6 @@ Order: trump J 9 A 10 K Q 8 7; others A 10 K Q J 9 8 7. 152 card points + 10 for
 
 ## Match
 - Cumulative sai to the **target** (301; 101/151/201 as table options). After a deal, if a pair has reached the target
-  and has more than the other, it wins; equal scores play on.
+  and has more than the other, it wins; equal scores play on. A pair never wins with a deal in which it failed its own
+  contract (its blot could still carry it to the target): the match goes on (reblot.am).
 - The bidders taking no trick at all lose the match at once; a contra'd kaput that is made wins it at once (reblot.am).

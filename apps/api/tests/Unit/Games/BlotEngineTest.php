@@ -199,8 +199,12 @@ dataset('trick cases', [
     'opponent trumped, two higher trumps: either' => [['7S', 'AC'], ['9C', 'JC', '7C', '8D'], ['9C', 'JC']],
     'opponent trumped, only lower trumps: any card' => [['7S', '9C'], ['7C', '8C', '8D'], ['7C', '8C', '8D']],
     'opponent trumped, no trumps: any card' => [['7S', '9C'], ['8D', '7H'], ['8D', '7H']],
-    // A trump lead is followed with any trump (rule 1).
-    'trump led: any trump, beating or not' => [['9C', 'AS'], ['7C', 'JC', '8D'], ['7C', 'JC']],
+    // 5 · A trump lead must be beaten when possible, the partner's trump too (owner, 2026-12-28; reblot.am, terz.am).
+    'trump led: only the higher trumps' => [['QC', '7C'], ['8C', 'KC', 'AC', '8D'], ['KC', 'AC']],
+    'trump led by the partner, still winning: the higher trump' => [['9C', 'AS'], ['7C', 'JC', '8D'], ['JC']],
+    'trump led, already beaten by an opponent: over the best one' => [['QC', 'AC'], ['KC', '9C', '8D'], ['9C']],
+    'trump led, nothing higher: any trump' => [['JC', '7C'], ['8C', '9C', '8D'], ['8C', '9C']],
+    'trump led, no trumps: any card' => [['QC', 'AC'], ['8D', '7H'], ['8D', '7H']],
 ]);
 
 /**
@@ -796,6 +800,19 @@ it('ends at the target with the higher score, and plays on through a tie', funct
     $short = blotLastTrick($short, ['AD', '8D', '7D', 'QD'], [100, 38], [5, 2]);
     // Team 1 reaches 294 < 301: the match goes on.
     expect($engine->outcome($short))->toBeNull();
+});
+
+it('never lets a pair win the match by failing its own contract, even when its blot reaches the target', function () {
+    // Team 0 fails its 16 but holds blot: 299 + 2 = 301 against 0 + 32. The match goes on (reblot.am).
+    $state = blotContract(HANDS, 'S', 16);
+    $state['scores'] = [299, 0];
+    $on = blotLastTrick($state, ['AD', '8D', '7D', 'QD'], [100, 38], [5, 2], belote: 0);
+    expect($on['scores'])->toBe([301, 32])->and((new BlotEngine)->outcome($on))->toBeNull();
+
+    // With the opponents ahead after the failed deal, they win it.
+    $state['scores'] = [299, 290];
+    $lost = blotLastTrick($state, ['AD', '8D', '7D', 'QD'], [100, 38], [5, 2], belote: 0);
+    expect((new BlotEngine)->outcome($lost)?->winners)->toBe([1, 3]);
 });
 
 it('lets the target be set per table', function () {

@@ -99,6 +99,48 @@ final class BlotCards
     }
 
     /**
+     * The cards of $hand that may be played after $played (docs/games/blot-rules.md, "Play"). One rule for the
+     * table and for the AI's look-ahead.
+     *
+     * @param  list<string>  $hand
+     * @param  list<string>  $played  the trick so far, in play order
+     * @return list<string>
+     */
+    public static function playable(array $hand, array $played, ?string $trump): array
+    {
+        if ($played === []) {
+            return $hand;
+        }
+        $led = $played[0][1];
+        $winning = self::winning($played, $trump);
+        $follow = array_values(array_filter($hand, fn (string $c) => $c[1] === $led));
+        if ($follow !== []) {
+            // A trump lead must be beaten when possible, the partner's trump too; otherwise any card of the suit.
+            return $led === $trump ? (self::beating($follow, $played[$winning], $led, $trump) ?: $follow) : $follow;
+        }
+        // Without the led suit: in no-trump, or while the partner (two plays back) is winning, anything goes.
+        if ($trump === null || $winning % 2 === count($played) % 2) {
+            return $hand;
+        }
+        // An opponent is winning: trump it, over any trump already there. No higher trump: any card (owner,
+        // 2026-11-14 — never forced to undertrump).
+        $trumps = array_values(array_filter($hand, fn (string $c) => $c[1] === $trump));
+
+        return self::beating($trumps, $played[$winning], $led, $trump) ?: $hand;
+    }
+
+    /**
+     * @param  list<string>  $cards
+     * @return list<string>
+     */
+    private static function beating(array $cards, string $best, string $led, ?string $trump): array
+    {
+        $highest = self::strength($best, $led, $trump);
+
+        return array_values(array_filter($cards, fn (string $c) => self::strength($c, $led, $trump) > $highest));
+    }
+
+    /**
      * Card points to sai (÷ 10; more than half rounds up: 15 → 1, 16 → 2).
      */
     public static function sai(int $points): int

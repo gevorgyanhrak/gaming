@@ -180,6 +180,14 @@ final class CardMemory
     {
         $led = $before[0]['card'][1];
         if ($card[1] === $led) {
+            // A trump lead must be beaten if possible: a lower trump means nothing above the best one.
+            if ($led === $this->trump) {
+                $best = max(array_map(fn (string $c) => BlotCards::strength($c, $led, $this->trump), array_column($before, 'card')));
+                if (BlotCards::strength($card, $led, $this->trump) < $best) {
+                    $cap[$who] = min($cap[$who], $best);
+                }
+            }
+
             return;
         }
         $voids[$who][$led] = true;

@@ -188,3 +188,16 @@ it('brings Blot\'s seeded rules up to date, keeping rules an administrator rewro
     $migration->up();
     expect($blot->refresh()->getTranslation('rules', 'en'))->toBe('House rules.');
 });
+
+it('updates the trump-lead remark in Blot\'s rules, keeping an administrator\'s other edits', function () {
+    $this->seed(GameSeeder::class);
+    $game = Game::where('slug', 'blot')->sole();
+    $new = $game->getTranslation('rules', 'en');
+    $old = preg_replace('/\(when trumps are led.*?\)/', '(a trump lead with any trump)', $new);
+    $game->setTranslation('rules', 'en', 'Our house note. '.$old)->save();
+
+    $migration = require database_path('migrations/2026_12_28_150000_blot_rules_beat_a_trump_lead.php');
+    $migration->up();
+
+    expect($old)->not->toBe($new)->and($game->refresh()->getTranslation('rules', 'en'))->toBe('Our house note. '.$new);
+});

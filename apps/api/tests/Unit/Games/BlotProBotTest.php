@@ -238,6 +238,19 @@ it('reads a discard over an opponent\'s trump as "no higher trump", not "no trum
         ->and($memory->mayHold(1, 'AH'))->toBeTrue();      // the ace is below the nine
 });
 
+it('reads a low trump on a trump lead as "nothing higher"', function () {
+    // Hearts are trumps. Seat 3 leads the king; seat 0 follows with the seven, so it holds no trump above the king.
+    $history = [[[3, 'KH'], [0, '7H'], [1, 'AH'], [2, 'QH']]];
+    $state = proEndgame(proFill([0 => ['7H', '8H', 'AS', 'TS', 'QS', 'JS', 'AC', 'TC'], 1 => ['AH', 'TH', 'KC', 'QC', 'JC', '9C']]), $history, [], 'H', 1, 1);
+    $state['hands'] = array_map(fn (array $h) => array_values(array_diff($h, ['KH', '7H', 'AH', 'QH'])), $state['hands']);
+    $memory = new CardMemory((new BlotEngine)->viewFor($state, 3));
+
+    expect($memory->mayHold(0, '8H'))->toBeTrue()
+        ->and($memory->mayHold(0, 'TH'))->toBeFalse()
+        ->and($memory->mayHold(0, 'JH'))->toBeFalse()
+        ->and($memory->mayHold(1, 'TH'))->toBeTrue();      // beat the king with the ace: says nothing about the ten
+});
+
 /**
  * The owner's game (room 620, 2026-11-14), after four tricks of a doubled Boy 14 by seats 1 and 3: seat 2
  * (the AI) declared its terz J-Q-K of clubs; its partner led the ace and then the eight of clubs.

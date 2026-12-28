@@ -9,8 +9,8 @@ use App\Games\Blot\Engine\BlotEngine;
  * Plays the last tricks of a sampled deal perfectly (research: docs/research/blot-ai — the Belot engine's
  * exact endgame, +59..+90 Elo there): once every hand has MAX_CARDS or fewer, alpha-beta over every legal
  * line, the pair to act maximising its result and the other pair minimising it, scored with the table's
- * own scoring (BlotEngine::score). Plays by the same rules as the engine (following suit, trumping, the
- * partner exception, overtrumping only when it can, any trump on a trump lead) and stops a kaput at its first lost trick, as the engine does.
+ * own scoring (BlotEngine::score) and rules of play (BlotCards::playable), stopping a kaput at its first
+ * lost trick as the engine does.
  */
 final class EndgameSolver
 {
@@ -79,7 +79,7 @@ final class EndgameSolver
 
         $maximise = $toAct % 2 === $team;
         $best = $maximise ? -INF : INF;
-        foreach ($this->playable($hands[$toAct], $trick, $toAct) as $card) {
+        foreach (BlotCards::playable($hands[$toAct], array_column($trick, 1), $this->trump) as $card) {
             $next = $hands;
             $next[$toAct] = array_values(array_diff($hands[$toAct], [$card]));
             $value = $this->search($next, [...$trick, [$toAct, $card]], ($toAct + 1) % 4, $points, $tricks, $team, $alpha, $beta);
@@ -96,40 +96,6 @@ final class EndgameSolver
         }
 
         return $best;
-    }
-
-    /**
-     * The engine's rules of play (BlotEngine::playable).
-     *
-     * @param  list<string>  $hand
-     * @param  list<array{0: int, 1: string}>  $trick
-     * @return list<string>
-     */
-    private function playable(array $hand, array $trick, int $seat): array
-    {
-        if ($trick === []) {
-            return $hand;
-        }
-        $played = array_column($trick, 1);
-        $led = $played[0][1];
-        $follow = array_values(array_filter($hand, fn (string $c) => $c[1] === $led));
-        if ($follow !== []) {
-            return $follow;
-        }
-        if ($this->trump === null) {
-            return $hand;
-        }
-        if ($trick[BlotCards::winning($played, $this->trump)][0] % 2 === $seat % 2) {
-            return $hand;
-        }
-        $trumps = array_values(array_filter($hand, fn (string $c) => $c[1] === $this->trump));
-        if ($trumps === []) {
-            return $hand;
-        }
-        $highest = max(array_map(fn (string $c) => BlotCards::strength($c, $led, $this->trump), $played));
-        $beating = array_values(array_filter($trumps, fn (string $c) => BlotCards::strength($c, $led, $this->trump) > $highest));
-
-        return $beating ?: $hand;
     }
 
     /**

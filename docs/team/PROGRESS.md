@@ -10,6 +10,12 @@ tests and build before pushing; keep the agent files current (`.claude/agents/`,
 
 ## Now
 
+**Owner 2026-12-28 "check all of Blot's rules, play it and find the bugs":**
+- [x] Every rule compared with reblot.am, terz.am and belote.club; an independent referee (`BlotRefereeTest`) follows whole
+      matches. Fixed: a trump lead must be beaten when possible (table and AI); a pair can't win the match by failing its own
+      contract — this commit. The rules text on the game page needs migration `2026_12_28_150000` (not run on dev).
+- [ ] Owner to decide: blot's 2 sai when its holder's pair loses the deal; a kaput over a kaput without a higher number.
+
 **Owner 2026-12-28 "make the Blot bots play like masters; think up the scenarios yourself":**
 - [x] 1–2. Bidding rebuilt from self-play (`BazarReading`, `BidPlanner`) with a set of bidding situations as tests
       (`BlotBazarTest`): +4.54 ± 1.72 sai a deal against the old bot on 600 fresh deals — this commit.
