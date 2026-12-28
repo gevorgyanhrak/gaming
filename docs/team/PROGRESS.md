@@ -6,9 +6,12 @@ commit). Newest first inside each section. Details live in the linked files.
 
 How to resume (any Claude account — this file and the repo hold everything): read "Now", check `git log --oneline -5` and `git status`, then continue with the first
 unchecked step. Owner's rules: commit and push straight to `main`; work autonomously; run lint, types,
-tests and build before pushing; keep `.claude/agents/gaming-agent.md` current.
+tests and build before pushing; keep the agent files current (`.claude/agents/`, one per game).
 
 ## Now
+
+**Owner 2026-12-28 "separate the agents by game, keep them small":** the one big gaming-agent file is split — [x] 11 game
+agents + `slots-agent`, shared knowledge in the skills `platform-backend`, `platform-ui`, `live-checks` — this commit.
 
 **Owner 2026-11-24 "add casino providers like AGT, free open-source; use the logic, draw symbols like the
 originals":** source = Slotopol (MIT, github.com/slotopol/server; kept in branch backup/before-slotopol-restore-2026-11-18,

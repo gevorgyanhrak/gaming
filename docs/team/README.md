@@ -8,6 +8,7 @@ repo, so every hand-off is reviewable in git.
 | PM | `.claude/agents/pm-agent.md` | what and why: research, briefs, backlog, final validation | `docs/product/`, `docs/team/` |
 | UI/UX | `.claude/agents/ui-ux-agent.md` | how it looks and works: audit, specs, design review | `docs/design/` |
 | Gaming Developer | `.claude/agents/gaming-agent.md` (the main session in this repo) | building it: code, tests, implementation reports | code, `docs/development/` |
+| One per game | `.claude/agents/<game>-agent.md` (11 games), `slots-agent.md` | one game: engine, bot, board, tests | that game's code, its own agent file |
 
 The main session runs as **gaming-agent** (`.claude/settings.json`) and also orchestrates: it starts
 the PM and UI/UX agents as subagents, passes them task IDs, and reads their files back. Subagents
@@ -30,7 +31,7 @@ docs/development/TECHNICAL_DEBT.md   debt found along the way
 ```
 
 Project context is **not** duplicated here: architecture is `docs/ARCHITECTURE.md` + `docs/adr/`,
-code knowledge is `.claude/agents/gaming-agent.md`.
+code knowledge is `.claude/agents/gaming-agent.md`, one `<game>-agent.md` per game, and the `platform-*` skills.
 
 ## Workflow
 

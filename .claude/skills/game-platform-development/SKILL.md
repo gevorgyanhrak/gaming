@@ -6,7 +6,8 @@ description: How to add or change a game on game-platform (apps/api + apps/web) 
 # Adding a game to game-platform
 
 Read only what the step needs. Deeper references are the files named here; backend idioms are in the
-`laravel` skill, project rules in `.claude/agents/gaming-agent.md` (and `CLAUDE.md`).
+`laravel` skill, project rules in `.claude/agents/gaming-agent.md` (and `CLAUDE.md`), shared systems in the
+`platform-backend` and `platform-ui` skills. A new game also gets its own `.claude/agents/<slug>-agent.md`.
 
 ## The shape of a game (nothing else changes per game)
 | Piece | Where | Model to copy |

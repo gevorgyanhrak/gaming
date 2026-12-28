@@ -47,7 +47,7 @@ case "${1:-}" in
       areas="$(printf '%s\n' "$code" | cut -d/ -f1-2 | sort -u | head -12 | paste -sd ', ' -)"
       jq -n --arg areas "$areas" '{
         decision: "block",
-        reason: ("Knowledge check: this turn changed project files (" + $areas + ") but no knowledge files. Review whether anything new should be recorded and update it now: .claude/skills/laravel/SKILL.md (backend conventions), .claude/agents/gaming-agent.md (project map, rules, frontend conventions), CLAUDE.md, docs/ARCHITECTURE.md (roadmap/status) or a new ADR. Record only durable conventions, decisions and structure, not task details. If nothing needs updating, say so in one line and finish.")
+        reason: ("Knowledge check: this turn changed project files (" + $areas + ") but no knowledge files. Review whether anything new should be recorded and update it now: .claude/skills/laravel/SKILL.md (backend conventions), .claude/agents/<game>-agent.md (facts about one game or the slots), .claude/skills/platform-backend or platform-ui (shared systems and UI), .claude/agents/gaming-agent.md (project map, rules), CLAUDE.md, docs/ARCHITECTURE.md (roadmap/status) or a new ADR. Record only durable conventions, decisions and structure, not task details. If nothing needs updating, say so in one line and finish.")
       }'
     fi
     exit 0

@@ -1,6 +1,8 @@
 # Project guide for AI coding assistants
 
 Sessions in this project run as **gaming-agent** (`.claude/agents/gaming-agent.md`, set in `.claude/settings.json`).
+Each game has its own small agent (`.claude/agents/<game>-agent.md`; `slots-agent` for the casino slots) that holds that game's
+knowledge; shared systems are in the skills `platform-backend`, `platform-ui` and `live-checks`.
 Project knowledge is kept in the repo and updated with every change (see the agent's "Keeping your knowledge current";
 a Stop hook in `.claude/hooks/knowledge-check.sh` reminds when code changed but no knowledge file did).
 
