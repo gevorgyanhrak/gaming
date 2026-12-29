@@ -13,8 +13,10 @@ import { GamePosterScene } from './HomeArt'
 import { PlayerCount } from './PlayerCount'
 import { posterArt, posterCard, posterPlate } from './posterStyles'
 
+// Only where a pointer can hover: on a phone the card itself is the one tap (a gold button on every card in a
+// two-column list covered the art and made every game look like the main action).
 const quickPlace =
-  'absolute right-2.5 bottom-[3.75rem] opacity-100 transition-opacity duration-150 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100'
+  'absolute right-2.5 bottom-[3.75rem] opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:hidden'
 
 /**
  * A game's poster: art, an ivory name plate, and Quick seat, which opens the play panel on the spot.

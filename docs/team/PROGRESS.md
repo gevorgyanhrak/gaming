@@ -10,6 +10,11 @@ tests and build before pushing; keep the agent files current (`.claude/agents/`,
 
 ## Now
 
+**Owner 2026-12-29 "review the whole site as a senior UI/UX designer, mobile above all; Blot is the main game, then Poker,
+then Durak":** review and rules in `docs/design/MOBILE_FIRST_REVIEW.md` — [x] order everywhere (migration
+`2026_12_29_100000`), home, header and tab bar; [x] Blot, Poker, Durak phone tables on one screen; [x] game page, games,
+wallet, profile, leaders; [x] tablet/desktop check — this commit. [ ] The owner looks at it and reports.
+
 **Owner 2026-12-28 "check all of Blot's rules, play it and find the bugs":**
 - [x] Every rule compared with reblot.am, terz.am and belote.club; an independent referee (`BlotRefereeTest`) follows whole
       matches. Fixed: a trump lead must be beaten when possible (table and AI); a pair can't win the match by failing its own

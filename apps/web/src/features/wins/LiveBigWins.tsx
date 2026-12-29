@@ -59,12 +59,15 @@ export function LiveBigWins() {
         {/* Only big wins appear here (HayBet item 16: 100,000 Fishkas or more, an admin setting). */}
         <span
           aria-hidden="true"
-          className="rounded-full border border-gold/50 bg-gold/10 px-2 py-0.5 font-sans text-[11px] font-bold tracking-wide text-gold-light"
+          className="ml-auto shrink-0 rounded-full border border-gold/50 bg-gold/10 px-2 py-0.5 font-sans text-[11px] font-bold tracking-wide whitespace-nowrap text-gold-light"
         >
           {t('wins.minimum')}
         </span>
       </h2>
-      <p className="mt-0.5 text-xs text-muted">{t('wins.subtitle')}</p>
+      {/* With no win yet the line below says the same: phones show it once. */}
+      <p className={`mt-0.5 text-xs text-muted ${list.length === 0 ? 'max-sm:hidden' : ''}`}>
+        {t('wins.subtitle')}
+      </p>
 
       {wins.isPending ? (
         <div className="mt-3 space-y-2">

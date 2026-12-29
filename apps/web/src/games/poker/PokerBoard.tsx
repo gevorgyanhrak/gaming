@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCountdown } from '@/features/play/useCountdown'
+import { SHORT_LANDSCAPE } from '@/features/play/FitStage'
+import { useFitHeight } from '@/features/play/useFitHeight'
 import { showBanner } from '@/features/play/banners/store'
 import { walletKey } from '@/features/wallet/api'
 import { flyFishkas } from '@/features/wallet/flyFishkas'
@@ -258,16 +260,23 @@ export default function PokerBoard({
   // room for that next to the board, so there a bet sits at its own seat, on the side facing the
   // middle: under the top seat and seats level with the board, above yours, beside the others.
   const narrow = useMediaQuery('(max-width: 900px)')
-  // On a phone the controls sit under the table: when your turn starts and they're off screen, they come into view.
-  const controlsRef = useRef<HTMLDivElement>(null)
-  const myTurnNow = actions.length > 0
-  useEffect(() => {
-    const panel = controlsRef.current
-    if (!myTurnNow || !narrow || !panel) return
-    if (panel.getBoundingClientRect().bottom <= window.innerHeight) return
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    panel.scrollIntoView?.({ block: 'end', behavior: still ? 'auto' : 'smooth' })
-  }, [myTurnNow, narrow])
+  // Phones: the table and the controls share one screen, so the board and the pot stay in sight while you decide
+  // (side by side when the phone is held sideways). Your cards lie at your seat, in place of your picture.
+  const sideways = useMediaQuery(SHORT_LANDSCAPE) && narrow
+  const fitted = useFitHeight(tableRef, { min: sideways ? 250 : 470 })
+  const phoneHeight = narrow && fitted !== null ? fitted : null
+  // A short screen (a small phone, or one held sideways): smaller cards.
+  const low = phoneHeight !== null && phoneHeight < 620
+  // Smaller still: the pot moves to the corner card, so your cards don't cover it.
+  const tiny = phoneHeight !== null && phoneHeight < 540
+  const heroCards = narrow && view.hand_cards.length > 0
+  // Phones: a seat level with the board (4 seats) would cover it, so it moves up beside the top of the felt.
+  const seatSpot = (seat: number) => {
+    if (!narrow) return spot(seat, 50)
+    const level = Math.abs(parseFloat(spot(seat, 50).top) - 50) < 15
+    const at = spot(seat, level ? 45 : tiny && !sideways ? 54 : 50, 50)
+    return level ? { ...at, top: low ? '18%' : '26%' } : at
+  }
   // The dealer's tray sits at the top of the felt, unless a player's seat is there.
   const dealerFree = view.stacks.every((_, seat) => {
     const angle = (Math.PI / 2 + ((seat - me) * 2 * Math.PI) / seats) % (2 * Math.PI)
@@ -281,337 +290,363 @@ export default function PokerBoard({
     // Below the "Bot" pill that hangs from the nameplate, not over it.
     if (y < -0.7) return 'top-full mt-3.5 left-1/2 -translate-x-1/2'
     if (Math.abs(y) < 0.3) return `top-full mt-3.5 ${x < 0 ? 'left-0' : 'right-0'}`
+    if (seat === me && heroCards) return 'bottom-1 left-full ml-2'
     if (y > 0.7) return 'bottom-full mb-1 left-1/2 -translate-x-1/2'
     return `${x < 0 ? 'left-full ml-1' : 'right-full mr-1'} top-1/2 -translate-y-1/2`
   }
 
   return (
-    <div ref={tableRef} className="space-y-5 text-white">
-      {/* The room: a dark patterned stage, the table on it, the table's info in the corner. */}
-      <div className="poker-stage relative rounded-3xl px-7 pt-14 pb-12 min-[901px]:px-14 min-[901px]:pt-[4.5rem] min-[901px]:pb-12">
-        <div className="relative mx-auto aspect-[3/4] w-full max-w-[max(18rem,min(36rem,calc((100dvh-24rem)*0.75)))] min-[901px]:aspect-[2.45/1] min-[901px]:max-w-[min(64rem,calc((100dvh-29rem)*2.45))]">
-          <div aria-hidden="true" className="poker-rail absolute inset-0 rounded-[50%]">
-            <div className="poker-felt relative h-full w-full overflow-hidden rounded-[50%]">
-              <SpadeMark />
-              {dealerFree ? <DealerTray label={t('poker.dealer')} /> : null}
+    <div ref={tableRef} className="text-white max-[900px]:space-y-3 min-[901px]:space-y-5">
+      <div
+        className={`flex max-[900px]:gap-2 min-[901px]:flex-col min-[901px]:gap-5 ${sideways ? 'flex-row' : 'flex-col'}`}
+        style={phoneHeight === null ? undefined : { height: `${phoneHeight}px` }}
+      >
+        {/* The room: a dark patterned stage, the table on it, the table's info in the corner. */}
+        <div className="poker-stage relative rounded-3xl max-[900px]:min-h-0 max-[900px]:min-w-0 max-[900px]:flex-1 max-[900px]:px-7 max-[900px]:pt-14 max-[900px]:pb-14 min-[901px]:px-14 min-[901px]:pt-[4.5rem] min-[901px]:pb-12">
+          <div className="relative mx-auto h-full w-full max-w-[36rem] min-[901px]:aspect-[2.45/1] min-[901px]:h-auto min-[901px]:max-w-[min(64rem,calc((100dvh-29rem)*2.45))]">
+            <div aria-hidden="true" className="poker-rail absolute inset-0 rounded-[50%]">
+              <div className="poker-felt relative h-full w-full overflow-hidden rounded-[50%]">
+                <SpadeMark />
+                {dealerFree ? <DealerTray label={t('poker.dealer')} /> : null}
+              </div>
             </div>
-          </div>
 
-          {/* The deck the cards are dealt from, by the board. */}
-          <span
-            aria-hidden="true"
-            data-poker-deck=""
-            className="absolute top-[29%] left-[8%] z-10 grid min-[901px]:top-[30%] min-[901px]:left-[20%]"
-          >
-            <CardBack
-              size="xs"
-              className="col-start-1 row-start-1 translate-x-[3px] -translate-y-[3px] opacity-80"
-            />
-            <CardBack
-              size="xs"
-              className="col-start-1 row-start-1 translate-x-[1.5px] -translate-y-[1.5px]"
-            />
-            <CardBack size="xs" className="col-start-1 row-start-1" />
-          </span>
+            {/* The deck the cards are dealt from, by the board. */}
+            <span
+              aria-hidden="true"
+              data-poker-deck=""
+              className={`absolute top-[21%] left-1/2 z-10 grid max-[900px]:-translate-x-1/2 ${low ? 'opacity-0' : ''} min-[901px]:top-[30%] min-[901px]:left-[20%]`}
+            >
+              <CardBack
+                size="xs"
+                className="col-start-1 row-start-1 translate-x-[3px] -translate-y-[3px] opacity-80"
+              />
+              <CardBack
+                size="xs"
+                className="col-start-1 row-start-1 translate-x-[1.5px] -translate-y-[1.5px]"
+              />
+              <CardBack size="xs" className="col-start-1 row-start-1" />
+            </span>
 
-          <section
-            aria-label={t('poker.board')}
-            className="absolute inset-x-[5%] top-[38%] flex flex-col items-center gap-2 text-center min-[901px]:inset-x-[12%] min-[901px]:top-1/2 min-[901px]:-translate-y-1/2 min-[901px]:gap-3"
-          >
-            <div className="flex justify-center gap-1 min-[901px]:gap-2 max-[900px]:[&>span>span]:h-[50px] max-[900px]:[&>span>span]:w-9 max-[900px]:[&>span>span]:rounded-md">
-              {boardCards.map((card, i) => (
-                <span key={card} data-poker-board={i}>
-                  <PlayingCard card={card} label={labels.card(card)} />
-                </span>
-              ))}
-              {Array.from({ length: result ? 0 : 5 - boardCards.length }, (_, i) => (
-                <span key={i} aria-hidden="true">
-                  <span className="block h-[50px] w-9 rounded-md border border-dashed border-white/25 bg-black/10 min-[901px]:h-24 min-[901px]:w-16 min-[901px]:rounded-lg" />
-                </span>
-              ))}
-            </div>
-            {result ? (
-              <ResultPlate summary={result} />
-            ) : (
-              <p className="flex items-center gap-2 rounded-full bg-black/45 px-4 py-1.5 text-sm font-bold min-[901px]:text-base">
-                <ChipStack amount={view.pot} />
-                {t('poker.potAmount', { count: view.pot })}
-              </p>
-            )}
-          </section>
-          <p className="sr-only" role="status">
-            {fresh ? result.announcement : ''}
-          </p>
-
-          {fresh && last
-            ? [...result.winners].map(([seat, chips], i) => (
-                <ChipFlight
-                  key={`${last.number}-${seat}`}
-                  to={spot(seat, 42)}
-                  delay={250 + i * 150}
+            <section
+              aria-label={t('poker.board')}
+              className={`absolute inset-x-[5%] flex -translate-y-1/2 flex-col items-center gap-2 text-center min-[901px]:inset-x-[12%] min-[901px]:top-1/2 ${tiny ? 'top-[45%]' : low ? 'top-[56%]' : 'top-[48%]'} min-[901px]:gap-3`}
+            >
+              <div
+                className={`flex justify-center gap-1 min-[901px]:gap-2 max-[900px]:[&>span>span]:h-[calc(var(--board-w)*1.4)] max-[900px]:[&>span>span]:w-(--board-w) max-[900px]:[&>span>span]:rounded-md ${tiny && !sideways ? '[--board-w:1.8rem]' : low ? '[--board-w:2.25rem]' : '[--board-w:2.75rem]'}`}
+              >
+                {boardCards.map((card, i) => (
+                  <span key={card} data-poker-board={i}>
+                    <PlayingCard card={card} label={labels.card(card)} />
+                  </span>
+                ))}
+                {Array.from({ length: result ? 0 : 5 - boardCards.length }, (_, i) => (
+                  <span key={i} aria-hidden="true">
+                    <span className="block rounded-md border border-dashed border-white/25 bg-black/10 min-[901px]:h-24 min-[901px]:w-16 min-[901px]:rounded-lg" />
+                  </span>
+                ))}
+              </div>
+              {result ? (
+                <ResultPlate summary={result} />
+              ) : (
+                <p
+                  className={`flex items-center gap-2 rounded-full bg-black/45 px-4 py-1.5 text-sm font-bold min-[901px]:text-base ${tiny ? 'sr-only' : ''}`}
                 >
-                  <ChipStack amount={chips ?? last.pots[0]?.amount ?? 0} />
-                </ChipFlight>
-              ))
-            : null}
+                  {' '}
+                  <ChipStack amount={view.pot} />
+                  {t('poker.potAmount', { count: view.pot })}
+                </p>
+              )}
+            </section>
+            <p className="sr-only" role="status">
+              {fresh ? result.announcement : ''}
+            </p>
 
-          {/* The round's bets slide into the pot; an all-in's stack goes in with a heavier stack. */}
-          {moments
-            ? moments.sweep.map(({ seat, amount }, i) => (
-                <ChipFlight
-                  key={`sweep-${moments.id}-${seat}`}
-                  from={spot(seat, 38)}
-                  delay={i * 60}
-                >
-                  <ChipStack amount={amount} />
-                </ChipFlight>
-              ))
-            : null}
-          {/* A soft light under the player to act; it glides round the table as the turn moves. */}
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute size-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(242_193_78/0.38),rgb(242_193_78/0.12)_45%,transparent_70%)] transition-[left,top,opacity] duration-500 ease-soft motion-reduce:transition-none min-[901px]:size-48 ${
-              view.to_act === null || view.street === 'over' ? 'opacity-0' : 'opacity-100'
-            }`}
-            style={spot(view.to_act ?? me, narrow ? 44 : 50, 50)}
-          />
-          <ul aria-label={t('poker.seats')}>
-            {view.stacks.map((stack, seat) => {
-              const acting = view.to_act === seat
-              const gone = view.out[seat] || view.folded[seat]
-              const won = result?.winners.has(seat) ?? false
-              const gain = result?.winners.get(seat)
-              const shown = result ? last?.shown[String(seat)] : undefined
-              const bet = view.bets[seat] ?? 0
-              // Every chip in the pot and still in the hand: the chair glows red until the hand is settled.
-              const allIn =
-                stack === 0 && !view.folded[seat] && !view.out[seat] && view.street !== 'over'
-              const status = view.out[seat]
-                ? t('poker.out')
-                : view.folded[seat]
-                  ? t('poker.folded')
-                  : stack === 0
-                    ? t('poker.allInStatus')
-                    : null
-              return (
-                <li
-                  key={seat}
-                  aria-current={acting ? 'step' : undefined}
-                  data-poker-me={seat === me ? '' : undefined}
-                  aria-label={`${name(seat)}, ${t('poker.chips', { count: stack })}`}
-                >
-                  <div
-                    className={`absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition-opacity ${
-                      gone ? 'opacity-50' : ''
-                    }`}
-                    // Phones: the side seats come in a little so their plates stay on screen.
-                    style={spot(seat, narrow ? 44 : 50, 50)}
+            {fresh && last
+              ? [...result.winners].map(([seat, chips], i) => (
+                  <ChipFlight
+                    key={`${last.number}-${seat}`}
+                    to={spot(seat, 42)}
+                    delay={250 + i * 150}
                   >
-                    {bet > 0 && narrow ? (
-                      // On a phone the chip says "bet": only the amount is written (long words
-                      // in ru/hy ran off the screen); screen readers still hear "Bet N".
-                      <span className={`${betChip} absolute z-20 ${betBeside(seat)}`}>
+                    <ChipStack amount={chips ?? last.pots[0]?.amount ?? 0} />
+                  </ChipFlight>
+                ))
+              : null}
+
+            {/* The round's bets slide into the pot; an all-in's stack goes in with a heavier stack. */}
+            {moments
+              ? moments.sweep.map(({ seat, amount }, i) => (
+                  <ChipFlight
+                    key={`sweep-${moments.id}-${seat}`}
+                    from={spot(seat, 38)}
+                    delay={i * 60}
+                  >
+                    <ChipStack amount={amount} />
+                  </ChipFlight>
+                ))
+              : null}
+            {/* A soft light under the player to act; it glides round the table as the turn moves. */}
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute size-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgb(242_193_78/0.38),rgb(242_193_78/0.12)_45%,transparent_70%)] transition-[left,top,opacity] duration-500 ease-soft motion-reduce:transition-none min-[901px]:size-48 ${
+                view.to_act === null || view.street === 'over' ? 'opacity-0' : 'opacity-100'
+              }`}
+              style={seatSpot(view.to_act ?? me)}
+            />
+            <ul aria-label={t('poker.seats')}>
+              {view.stacks.map((stack, seat) => {
+                const acting = view.to_act === seat
+                const gone = view.out[seat] || view.folded[seat]
+                const won = result?.winners.has(seat) ?? false
+                const gain = result?.winners.get(seat)
+                const shown = result ? last?.shown[String(seat)] : undefined
+                const bet = view.bets[seat] ?? 0
+                // Every chip in the pot and still in the hand: the chair glows red until the hand is settled.
+                const allIn =
+                  stack === 0 && !view.folded[seat] && !view.out[seat] && view.street !== 'over'
+                const status = view.out[seat]
+                  ? t('poker.out')
+                  : view.folded[seat]
+                    ? t('poker.folded')
+                    : stack === 0
+                      ? t('poker.allInStatus')
+                      : null
+                return (
+                  <li
+                    key={seat}
+                    aria-current={acting ? 'step' : undefined}
+                    data-poker-me={seat === me ? '' : undefined}
+                    aria-label={`${name(seat)}, ${t('poker.chips', { count: stack })}`}
+                  >
+                    <div
+                      className={`absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition-opacity ${
+                        gone ? 'opacity-50' : ''
+                      }`}
+                      style={seatSpot(seat)}
+                    >
+                      {bet > 0 && narrow ? (
+                        // On a phone the chip says "bet": only the amount is written (long words
+                        // in ru/hy ran off the screen); screen readers still hear "Bet N".
+                        <span className={`${betChip} absolute z-20 ${betBeside(seat)}`}>
+                          <ChipStack amount={bet} />
+                          <span aria-hidden="true">{bet.toLocaleString(i18n.language)}</span>
+                          <span className="sr-only">{t('poker.bet', { amount: bet })}</span>
+                        </span>
+                      ) : null}
+                      <div
+                        className={`relative isolate ${arrived.includes(seat) ? 'motion-safe:animate-[seat-in_520ms_cubic-bezier(0.2,0.9,0.3,1.2)_both]' : ''}`}
+                        data-seat-anchor={seat}
+                      >
+                        {/* The chair's back behind the player. */}
+                        <span
+                          aria-hidden="true"
+                          className={`poker-chair absolute -inset-x-2.5 -top-2.5 -bottom-1 -z-20 rounded-[1.2rem] transition-shadow min-[901px]:-inset-x-3.5 min-[901px]:-top-3.5 min-[901px]:rounded-[1.4rem] ${
+                            // The player to act: their chair lights up in the turn colour (the ring
+                            // round the frame is the timer; a hand winner glows gold instead).
+                            acting
+                              ? 'shadow-[0_0_0_2px_var(--color-turn),0_0_26px_rgb(242_193_78/0.65)] motion-safe:animate-[turn-glow_1.6s_ease-in-out_infinite]'
+                              : allIn
+                                ? 'shadow-[0_0_0_2px_#ff7a45,0_0_18px_rgb(255_90_50/0.5)] motion-safe:animate-[all-in-pulse_1.4s_ease-in-out_infinite]'
+                                : ''
+                          }`}
+                        />
+                        {seat === me && heroCards ? (
+                          <HoleCards cards={view.hand_cards} seat={me} narrow />
+                        ) : (
+                          <span {...seatTrigger(seat, t('playerCard.open', { name: name(seat) }))}>
+                            <Avatar
+                              name={name(seat)}
+                              acting={acting}
+                              share={acting ? turnShare : null}
+                              winner={won}
+                              level={levels[seat]}
+                              frame={frames[seat]}
+                              ai={faces[seat]}
+                            />
+                          </span>
+                        )}
+                        {won && gain != null ? (
+                          <span
+                            className={`absolute bottom-full left-1/2 z-30 -translate-x-1/2 rounded-full ${shown && !(seat === me && heroCards) ? 'mb-9 min-[901px]:mb-12' : 'mb-1'} bg-black/75 px-2 text-sm font-extrabold whitespace-nowrap text-gold-light tabular-nums ${
+                              fresh
+                                ? 'motion-safe:animate-rise motion-safe:[animation-delay:850ms]'
+                                : ''
+                            }`}
+                          >
+                            +{gain.toLocaleString(i18n.language)}
+                          </span>
+                        ) : null}
+                        {shown && !(seat === me && heroCards) ? (
+                          // Cards shown at the showdown, in front of the avatar while the result is up.
+                          <span className="absolute -top-8 left-1/2 z-20 flex -translate-x-1/2 min-[901px]:-top-11">
+                            {shown.map((card, i) => (
+                              <span
+                                key={card}
+                                data-poker-shown=""
+                                className={`${i === 0 ? '-rotate-6' : '-ml-3 rotate-6'} ${won ? 'rounded-[5px] ring-2 ring-gold' : ''}`}
+                              >
+                                <PlayingCard
+                                  card={card}
+                                  label={labels.card(card)}
+                                  size={narrow ? 'xs' : 'sm'}
+                                />
+                              </span>
+                            ))}
+                          </span>
+                        ) : null}
+                        {view.button === seat ? (
+                          <span
+                            title={t('poker.dealer')}
+                            className="absolute -top-1 -right-2 flex size-6 items-center justify-center rounded-full border-2 border-[#c9c2b0] bg-white text-xs font-extrabold text-black shadow"
+                          >
+                            D
+                          </span>
+                        ) : null}
+                        {seat !== me && !gone && !shown && !won ? (
+                          // Their two cards, face down, peeking out behind the avatar.
+                          <span
+                            aria-hidden="true"
+                            className="absolute -top-4 left-1/2 -z-10 flex -translate-x-1/2"
+                          >
+                            <span data-poker-hole={`${seat}-0`} className="-rotate-12">
+                              <CardBack size="sm" />
+                            </span>
+                            <span data-poker-hole={`${seat}-1`} className="-ml-6 rotate-12">
+                              <CardBack size="sm" />
+                            </span>
+                          </span>
+                        ) : null}
+                      </div>
+                      <div
+                        {...(seat === me && heroCards
+                          ? seatTrigger(seat, t('playerCard.open', { name: name(seat) }))
+                          : {})}
+                        className={`relative -mt-2 min-w-20 rounded-lg border bg-[#1c120d]/90 px-2.5 py-1 text-center shadow-lg backdrop-blur min-[901px]:min-w-24 ${
+                          won
+                            ? 'border-gold shadow-[0_0_0_2px_var(--color-gold),0_0_24px_rgb(214_171_78/0.55)]'
+                            : acting
+                              ? 'border-[var(--color-turn)] shadow-[0_0_0_1px_var(--color-turn)]'
+                              : 'border-gold/35'
+                        }`}
+                      >
+                        <span className="block max-w-[4.5rem] truncate text-xs font-semibold min-[901px]:max-w-28 min-[901px]:text-sm">
+                          {name(seat)}
+                        </span>
+                        <span className="block text-xs font-bold text-gold tabular-nums">
+                          {stack.toLocaleString(i18n.language)}
+                        </span>
+                        {acting && secondsLeft !== null && !status ? (
+                          // The acting player's clock on their plate (red in the last seconds).
+                          <span
+                            aria-hidden="true"
+                            className={`absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-2 py-0.5 text-[0.7rem] font-extrabold whitespace-nowrap tabular-nums shadow ${secondsLeft <= 10 ? 'bg-[#d8412f] text-white' : 'bg-[var(--color-turn)] text-black'}`}
+                          >
+                            {t('poker.turn.seconds', { count: secondsLeft })}
+                          </span>
+                        ) : status ? (
+                          <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-black/80 px-2 py-0.5 text-[0.65rem] font-semibold whitespace-nowrap uppercase">
+                            {status}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    {bet > 0 && !narrow ? (
+                      <span
+                        className={`${betChip} absolute z-10 -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-500`}
+                        style={spot(seat, 28)}
+                      >
                         <ChipStack amount={bet} />
+                        {/* The chip says "bet": only the amount is written (long labels reached the cards). */}
                         <span aria-hidden="true">{bet.toLocaleString(i18n.language)}</span>
                         <span className="sr-only">{t('poker.bet', { amount: bet })}</span>
                       </span>
                     ) : null}
-                    <div
-                      className={`relative isolate ${arrived.includes(seat) ? 'motion-safe:animate-[seat-in_520ms_cubic-bezier(0.2,0.9,0.3,1.2)_both]' : ''}`}
-                      data-seat-anchor={seat}
-                    >
-                      {/* The chair's back behind the player. */}
-                      <span
-                        aria-hidden="true"
-                        className={`poker-chair absolute -inset-x-2.5 -top-2.5 -bottom-1 -z-20 rounded-[1.2rem] transition-shadow min-[901px]:-inset-x-3.5 min-[901px]:-top-3.5 min-[901px]:rounded-[1.4rem] ${
-                          // The player to act: their chair lights up in the turn colour (the ring
-                          // round the frame is the timer; a hand winner glows gold instead).
-                          acting
-                            ? 'shadow-[0_0_0_2px_var(--color-turn),0_0_26px_rgb(242_193_78/0.65)] motion-safe:animate-[turn-glow_1.6s_ease-in-out_infinite]'
-                            : allIn
-                              ? 'shadow-[0_0_0_2px_#ff7a45,0_0_18px_rgb(255_90_50/0.5)] motion-safe:animate-[all-in-pulse_1.4s_ease-in-out_infinite]'
-                              : ''
-                        }`}
-                      />
-                      <span {...seatTrigger(seat, t('playerCard.open', { name: name(seat) }))}>
-                        <Avatar
-                          name={name(seat)}
-                          acting={acting}
-                          share={acting ? turnShare : null}
-                          winner={won}
-                          level={levels[seat]}
-                          frame={frames[seat]}
-                          ai={faces[seat]}
-                        />
-                      </span>
-                      {won && gain != null ? (
-                        <span
-                          className={`absolute bottom-full left-1/2 z-30 -translate-x-1/2 rounded-full ${shown ? 'mb-9 min-[901px]:mb-12' : 'mb-1'} bg-black/75 px-2 text-sm font-extrabold whitespace-nowrap text-gold-light tabular-nums ${
-                            fresh
-                              ? 'motion-safe:animate-rise motion-safe:[animation-delay:850ms]'
-                              : ''
-                          }`}
-                        >
-                          +{gain.toLocaleString(i18n.language)}
-                        </span>
-                      ) : null}
-                      {shown ? (
-                        // Cards shown at the showdown, in front of the avatar while the result is up.
-                        <span className="absolute -top-8 left-1/2 z-20 flex -translate-x-1/2 min-[901px]:-top-11">
-                          {shown.map((card, i) => (
-                            <span
-                              key={card}
-                              data-poker-shown=""
-                              className={`${i === 0 ? '-rotate-6' : '-ml-3 rotate-6'} ${won ? 'rounded-[5px] ring-2 ring-gold' : ''}`}
-                            >
-                              <PlayingCard
-                                card={card}
-                                label={labels.card(card)}
-                                size={narrow ? 'xs' : 'sm'}
-                              />
-                            </span>
-                          ))}
-                        </span>
-                      ) : null}
-                      {view.button === seat ? (
-                        <span
-                          title={t('poker.dealer')}
-                          className="absolute -top-1 -right-2 flex size-6 items-center justify-center rounded-full border-2 border-[#c9c2b0] bg-white text-xs font-extrabold text-black shadow"
-                        >
-                          D
-                        </span>
-                      ) : null}
-                      {seat !== me && !gone && !shown && !won ? (
-                        // Their two cards, face down, peeking out behind the avatar.
-                        <span
-                          aria-hidden="true"
-                          className="absolute -top-4 left-1/2 -z-10 flex -translate-x-1/2"
-                        >
-                          <span data-poker-hole={`${seat}-0`} className="-rotate-12">
-                            <CardBack size="sm" />
-                          </span>
-                          <span data-poker-hole={`${seat}-1`} className="-ml-6 rotate-12">
-                            <CardBack size="sm" />
-                          </span>
-                        </span>
-                      ) : null}
-                    </div>
-                    <div
-                      className={`relative -mt-2 min-w-20 rounded-lg border bg-[#1c120d]/90 px-2.5 py-1 text-center shadow-lg backdrop-blur min-[901px]:min-w-24 ${
-                        won
-                          ? 'border-gold shadow-[0_0_0_2px_var(--color-gold),0_0_24px_rgb(214_171_78/0.55)]'
-                          : acting
-                            ? 'border-[var(--color-turn)] shadow-[0_0_0_1px_var(--color-turn)]'
-                            : 'border-gold/35'
-                      }`}
-                    >
-                      <span className="block max-w-28 truncate text-xs font-semibold min-[901px]:text-sm">
-                        {name(seat)}
-                      </span>
-                      <span className="block text-xs font-bold text-gold tabular-nums">
-                        {stack.toLocaleString(i18n.language)}
-                      </span>
-                      {acting && secondsLeft !== null && !status ? (
-                        // The acting player's clock on their plate (red in the last seconds).
-                        <span
-                          aria-hidden="true"
-                          className={`absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-2 py-0.5 text-[0.7rem] font-extrabold whitespace-nowrap tabular-nums shadow ${secondsLeft <= 10 ? 'bg-[#d8412f] text-white' : 'bg-[var(--color-turn)] text-black'}`}
-                        >
-                          {t('poker.turn.seconds', { count: secondsLeft })}
-                        </span>
-                      ) : status ? (
-                        <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-black/80 px-2 py-0.5 text-[0.65rem] font-semibold whitespace-nowrap uppercase">
-                          {status}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
 
-                  {bet > 0 && !narrow ? (
-                    <span
-                      className={`${betChip} absolute z-10 -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-500`}
-                      style={spot(seat, 28)}
-                    >
-                      <ChipStack amount={bet} />
-                      {/* The chip says "bet": only the amount is written (long labels reached the cards). */}
-                      <span aria-hidden="true">{bet.toLocaleString(i18n.language)}</span>
-                      <span className="sr-only">{t('poker.bet', { amount: bet })}</span>
-                    </span>
-                  ) : null}
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-
-        {/* The table's info, like a card on the table's edge, in the stage's corner: off the felt, where
+          {/* The table's info, like a card on the table's edge, in the stage's corner: off the felt, where
             the players' bets go. Under 360 px each value goes under its label, so the card stays clear of
             your seat's plate in the middle. */}
-        <dl className="absolute bottom-2 left-2 rounded-lg border border-gold/25 bg-black/60 px-2 py-1 text-[0.7rem] min-[901px]:bottom-3 min-[901px]:left-4 min-[901px]:rounded-xl min-[901px]:px-3 min-[901px]:py-2 min-[901px]:text-xs">
-          <div className="flex gap-1.5 max-[359px]:flex-col max-[359px]:gap-0">
-            <dt className="text-white/60">{t('poker.infoBlinds')}</dt>
-            <dd className="font-bold text-gold-light tabular-nums">
-              {view.blinds[0].toLocaleString(i18n.language)} /{' '}
-              {view.blinds[1].toLocaleString(i18n.language)}
-            </dd>
-          </div>
-          <div className="flex gap-1.5 max-[359px]:flex-col max-[359px]:gap-0">
-            <dt className="text-white/60">{t('poker.infoHand')}</dt>
-            <dd className="font-bold tabular-nums">{view.hand}</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div
-        ref={controlsRef}
-        className="club-panel mx-auto flex max-w-4xl scroll-mb-3 flex-col items-center gap-4 rounded-3xl p-4 min-[901px]:flex-row min-[901px]:p-5"
-      >
-        <div className="flex shrink-0 gap-2" aria-label={t('poker.yourCards')}>
-          {view.hand_cards.length > 0
-            ? view.hand_cards.map((card, i) => (
-                <span
-                  key={card}
-                  data-poker-hole={`${me}-${i}`}
-                  className={i === 0 ? '-rotate-6' : 'rotate-6'}
-                >
-                  <PlayingCard card={card} label={labels.card(card)} size="lg" />
-                </span>
-              ))
-            : [0, 1].map((i) => <CardBack key={i} size="lg" />)}
+          <dl className="absolute bottom-2 left-2 flex flex-col-reverse rounded-lg border border-gold/25 bg-black/60 px-2 py-1 text-[0.7rem] min-[901px]:bottom-3 min-[901px]:left-4 min-[901px]:rounded-xl min-[901px]:px-3 min-[901px]:py-2 min-[901px]:text-xs">
+            {tiny && !result ? (
+              // Read out from the pot's own line on the felt.
+              <div aria-hidden="true" className="flex gap-1.5">
+                <dt className="text-white/60">{t('poker.pot')}</dt>
+                <dd className="font-bold text-gold-light tabular-nums">
+                  {view.pot.toLocaleString(i18n.language)}
+                </dd>
+              </div>
+            ) : null}
+            <div className="flex gap-1.5">
+              <dt className="text-white/60">{t('poker.infoBlinds')}</dt>
+              <dd className="font-bold text-gold-light tabular-nums">
+                {view.blinds[0].toLocaleString(i18n.language)} /{' '}
+                {view.blinds[1].toLocaleString(i18n.language)}
+              </dd>
+            </div>
+            <div className="flex gap-1.5">
+              <dt className="text-white/60">{t('poker.infoHand')}</dt>
+              <dd className="font-bold tabular-nums">{view.hand}</dd>
+            </div>
+          </dl>
         </div>
 
-        <div className="flex w-full min-w-0 flex-col gap-3">
-          {/* Whose turn it is (the plain "waiting for…" line is gone, owner 2026-11-17). */}
-          {view.street === 'over' && !state.result ? (
-            <TurnHeader mode="next" secondsLeft={secondsLeft} share={null} />
-          ) : state.result ? null : actions.length > 0 ? (
-            <TurnHeader mode="mine" secondsLeft={secondsLeft} share={turnShare} />
-          ) : view.to_act === null ? (
-            <TurnHeader mode="waiting" secondsLeft={null} share={null} />
+        <div
+          className={`club-panel mx-auto flex max-w-4xl items-center rounded-3xl max-[900px]:rounded-2xl max-[900px]:p-2.5 min-[901px]:w-full min-[901px]:gap-4 min-[901px]:p-5 ${
+            // The same height with and without buttons: the table doesn't jump when your turn comes.
+            sideways
+              ? 'w-[19rem] shrink-0 overflow-y-auto'
+              : 'max-[900px]:min-h-[13.25rem] max-[900px]:w-full'
+          }`}
+        >
+          {narrow ? null : view.hand_cards.length > 0 ? (
+            <HoleCards cards={view.hand_cards} seat={me} />
           ) : (
-            <TurnHeader
-              mode="other"
-              name={name(view.to_act)}
-              face={faces[view.to_act]}
-              secondsLeft={secondsLeft}
-              share={turnShare}
-            />
+            <div className="flex shrink-0 gap-2" aria-label={t('poker.yourCards')}>
+              {[0, 1].map((i) => (
+                <CardBack key={i} size="lg" />
+              ))}
+            </div>
           )}
-          {actions.length > 0 ? (
-            <BetControls
-              // A new decision starts from the minimum again.
-              key={`${view.hand}-${view.street}-${view.current_bet}`}
-              raise={raise}
-              has={has}
-              callAmount={callAmount}
-              stack={view.stacks[me] ?? 0}
-              opening={view.current_bet === 0}
-              presets={presets}
-              step={Math.max(1, view.blinds[1])}
-              pending={pending}
-              onSend={onAction}
-            />
-          ) : null}
+
+          <div className="flex w-full min-w-0 flex-col gap-3 max-[900px]:gap-2">
+            {/* Whose turn it is (the plain "waiting for…" line is gone, owner 2026-11-17). */}
+            {view.street === 'over' && !state.result ? (
+              <TurnHeader mode="next" secondsLeft={secondsLeft} share={null} />
+            ) : state.result ? null : actions.length > 0 ? (
+              <TurnHeader mode="mine" secondsLeft={secondsLeft} share={turnShare} />
+            ) : view.to_act === null ? (
+              <TurnHeader mode="waiting" secondsLeft={null} share={null} />
+            ) : (
+              <TurnHeader
+                mode="other"
+                name={name(view.to_act)}
+                face={faces[view.to_act]}
+                secondsLeft={secondsLeft}
+                share={turnShare}
+              />
+            )}
+            {actions.length > 0 ? (
+              <BetControls
+                // A new decision starts from the minimum again.
+                key={`${view.hand}-${view.street}-${view.current_bet}`}
+                raise={raise}
+                has={has}
+                callAmount={callAmount}
+                stack={view.stacks[me] ?? 0}
+                opening={view.current_bet === 0}
+                presets={presets}
+                step={Math.max(1, view.blinds[1])}
+                pending={pending}
+                onSend={onAction}
+              />
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -645,6 +680,36 @@ export default function PokerBoard({
           ) : null}
         </section>
       ) : null}
+    </div>
+  )
+}
+
+/** Your two cards: beside the controls on wide screens, at your seat on phones. */
+function HoleCards({
+  cards,
+  seat,
+  narrow = false,
+}: {
+  cards: string[]
+  seat: number
+  narrow?: boolean
+}) {
+  const { t } = useTranslation()
+  const labels = useCardLabel()
+  return (
+    <div
+      className={`flex shrink-0 ${narrow ? 'px-1 [--card-w:clamp(2.25rem,7.5dvh,4rem)]' : 'gap-2'}`}
+      aria-label={t('poker.yourCards')}
+    >
+      {cards.map((card, i) => (
+        <span
+          key={card}
+          data-poker-hole={`${seat}-${i}`}
+          className={`${i === 0 ? '-rotate-6' : 'rotate-6'} ${narrow && i === 1 ? '-ml-2' : ''}`}
+        >
+          <PlayingCard card={card} label={labels.card(card)} size={narrow ? 'fluid' : 'lg'} />
+        </span>
+      ))}
     </div>
   )
 }

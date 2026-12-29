@@ -29,5 +29,8 @@ First read `.claude/agents/gaming-agent.md`: its architecture rules, definition 
   is its own button). Motion comes from views only (`useBoutMotion`: cards fly in from the player,
   finished bouts slide to the discard or the taker; off under reduced motion). On a finished table only
   the loser's "durak" bubble shows.
+- Phones (2026-12-29): trait `turnOnBoard: 'phone'` — the status line by your hand says whose turn it is, with the seconds;
+  `low` (height < 620) puts deck and discard at the left of the bout, `tall` gets 76 px hand cards and bigger seats,
+  sideways has its own grid ("top table" / "me me").
 
 New durable Durak facts go in this file, short; correct stale ones.

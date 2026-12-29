@@ -42,7 +42,7 @@ export function PromoBanners() {
       ref={regionRef}
       aria-roledescription="carousel"
       aria-label={t('casino.banners.label')}
-      className="group/banners relative mb-14"
+      className="group/banners relative"
       onMouseEnter={() => setHeld(true)}
       onMouseLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}

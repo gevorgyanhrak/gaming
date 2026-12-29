@@ -1,12 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import type { CurrentUser } from '@/features/auth/api'
-import { GamePoster } from '@/features/catalog/components/GamePoster'
-import { useGames, type GameSummary } from '@/features/catalog/queries'
 import { GiftTiles } from '@/features/gifts/FreeGifts'
 import { NightSky } from '@/features/home/NightSky'
 import { LevelCard } from '@/features/levels/components/LevelCard'
-import { fetchMyStats, myStatsKey } from '@/features/play/api'
+import { OnlineCounter } from '@/features/presence/OnlineCounter'
 import { FishkaIcon } from '@/features/wallet/components/FishkaIcon'
 import { openDailyBonus, useDailyBonus } from '@/features/wallet/dailyBonus'
 import { formatDate } from '@/shared/lib/dates'
@@ -43,13 +40,15 @@ export function WelcomeStrip({ user }: { user: CurrentUser }) {
                 <h1 className="text-gold-gradient font-display text-lg leading-tight font-bold break-words sm:text-xl lg:text-2xl">
                   {t('dashboard.welcome', { name })}
                 </h1>
-                <p className="truncate text-xs text-muted">
+                <p className="truncate text-xs text-muted max-sm:hidden">
                   {t('dashboard.memberSince', { date: memberSince })}
                 </p>
               </div>
+              {/* On phones the header has no room for it (the balance and the account come first). */}
+              <OnlineCounter className="ml-auto shrink-0 sm:hidden" />
             </div>
             <LevelCard compact className="w-full bg-black/25 sm:w-80 lg:w-96" />
-            <ButtonLink to="/dashboard" variant="gold" className="shrink-0">
+            <ButtonLink to="/dashboard" variant="gold" className="shrink-0 max-sm:hidden">
               {t('dashboard.play')}
             </ButtonLink>
           </div>
@@ -97,43 +96,5 @@ function DailyBonusTile({ tileClassName }: { tileClassName: string }) {
         </span>
       </button>
     </li>
-  )
-}
-
-/** Durak is always offered here (owner, 2026-11-16) besides the games played least. */
-const ALWAYS_TRY = ['durak']
-const TRY_COUNT = 3
-
-/** Games to try: the ones the player played least, Durak always among them; poster cards like the catalog's. */
-export function TryNext() {
-  const { t } = useTranslation()
-  const games = useGames()
-  const stats = useQuery({ queryKey: myStatsKey, queryFn: ({ signal }) => fetchMyStats(signal) })
-  if (!games.data || !stats.data || games.data.length < 2) return null
-
-  const played = (slug: string) => stats.data.find((row) => row.game.slug === slug)?.played ?? 0
-  const playable = games.data.filter((g) => g.is_playable)
-  const pinned = playable.filter((g) => ALWAYS_TRY.includes(g.slug))
-  const rest = playable
-    .filter((g) => !ALWAYS_TRY.includes(g.slug))
-    .sort((a, b) => played(a.slug) - played(b.slug))
-  const picks: GameSummary[] = [...pinned, ...rest].slice(0, TRY_COUNT)
-  if (picks.length === 0) return null
-
-  return (
-    <section aria-labelledby="try-next" className="club-panel-glass rounded-panel p-4 sm:p-5">
-      <h2 id="try-next" className="mb-3 text-lg font-bold">
-        {t('home.tryNext')}
-      </h2>
-      <ul className="grid grid-cols-3 gap-2 sm:gap-3">
-        {picks.map((game) => (
-          <li key={game.slug} className="flex">
-            <div className="flex w-full flex-col">
-              <GamePoster game={game} morph={false} />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }

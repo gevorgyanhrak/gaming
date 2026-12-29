@@ -27,17 +27,19 @@ export function WalletPage() {
   const signed = (n: number, sign: string) => (n === 0 ? format(0) : `${sign}${format(n)}`)
 
   return (
-    <Container className="space-y-6 py-10">
+    <Container className="space-y-4 py-4 sm:space-y-6 sm:py-10">
       <title>{t('fishka.walletTitle')}</title>
-      <h1 className="text-gold-gradient text-3xl font-extrabold">{t('fishka.walletTitle')}</h1>
+      <h1 className="text-gold-gradient text-2xl font-extrabold sm:text-3xl">
+        {t('fishka.walletTitle')}
+      </h1>
 
       {wallet.isPending ? (
         <Skeleton className="h-36 w-full" />
       ) : wallet.isError ? (
         <QueryErrorState error={wallet.error} onRetry={() => void wallet.refetch()} />
       ) : (
-        <section className="club-panel grid gap-4 rounded-panel p-5 sm:grid-cols-3 sm:p-6">
-          <div className="surface-reward flex flex-wrap items-center gap-4 rounded-card p-5 sm:col-span-3">
+        <section className="club-panel grid grid-cols-2 gap-3 rounded-panel p-4 sm:grid-cols-3 sm:gap-4 sm:p-6">
+          <div className="surface-reward col-span-2 flex flex-wrap items-center gap-4 rounded-card p-4 sm:col-span-3 sm:p-5">
             {/* The coin and the number stay side by side on any phone; the number scales with the width. */}
             <div className="flex min-w-0 items-center gap-3 sm:gap-4">
               <FishkaIcon className="size-12 shrink-0 drop-shadow-[0_6px_16px_rgb(245_192_79/0.45)] sm:size-14" />
@@ -67,15 +69,24 @@ export function WalletPage() {
             value={signed(wallet.data.total_spent, '−')}
             tone={wallet.data.total_spent ? 'text-danger' : ''}
           />
-          <p className="text-sm text-muted sm:col-span-3">
-            {t('fishka.rules')} {t('fishka.note')}
-          </p>
+          {/* The rules, folded: the balance and the history are what people open this page for. */}
+          <details className="group col-span-2 text-sm sm:col-span-3">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-gold-light [&::-webkit-details-marker]:hidden">
+              {t('fishka.howItWorks')}
+              <span aria-hidden="true" className="transition-transform group-open:rotate-180">
+                ▾
+              </span>
+            </summary>
+            <p className="pb-1 text-muted">
+              {t('fishka.rules')} {t('fishka.note')}
+            </p>
+          </details>
         </section>
       )}
 
       <DailyBonusCard />
 
-      <section className="club-panel rounded-panel p-5 sm:p-6">
+      <section className="club-panel rounded-panel p-4 sm:p-6">
         <ChipPackages />
       </section>
 
@@ -130,8 +141,8 @@ export function WalletPage() {
 function Stat({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
     <div className="rounded-2xl bg-black/20 p-3">
-      <p className="text-xs font-semibold tracking-wider text-muted uppercase">{label}</p>
-      <p className={`text-xl font-bold tabular-nums ${tone}`}>{value}</p>
+      <p className="text-xs font-semibold text-muted sm:tracking-wider sm:uppercase">{label}</p>
+      <p className={`text-lg font-bold tabular-nums sm:text-xl ${tone}`}>{value}</p>
     </div>
   )
 }

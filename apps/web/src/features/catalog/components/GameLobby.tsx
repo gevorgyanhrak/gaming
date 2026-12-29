@@ -6,6 +6,7 @@ import { SlotPoster } from '@/features/casino/SlotPoster'
 import { fetchSlots, slotsKey } from '@/features/casino/slots'
 import { useFavorites } from '@/features/favorites/favorites'
 import { CloseIcon } from '@/shared/ui/icons'
+import { SectionHeading } from '@/shared/ui/SectionHeading'
 import {
   arrange,
   favoriteItems,
@@ -20,6 +21,7 @@ import type { GameSummary } from '../queries'
 import { CategoryBanners } from './CategoryBanners'
 import { CategoryPopup } from './CategoryPopup'
 import { GamePoster } from './GamePoster'
+import { shelf, shelfItem } from './posterStyles'
 
 const OTHER = '_other'
 /** The casino category's slug (migration add_casino_category); it also holds the slots. */
@@ -28,6 +30,9 @@ const CASINO = 'casino'
 const ALL = '_all'
 /** `?category=` for the player's favourites on the games page. */
 const FAVORITES = '_favorites'
+
+/** How many slots the home page's shelf holds; "See all" leads to the rest. */
+const SLOTS_ON_HOME = 12
 
 const isOneOf = (list: readonly string[], value: string | null) =>
   value !== null && list.includes(value)
@@ -136,10 +141,13 @@ export function GameLobby({
             ? selected.games
             : games.filter((g) => !exclude.includes(g.slug))
         ).map((game): LobbyItem => ({ kind: 'game', game })),
-        ...(selected && selected.key !== CASINO ? [] : slots).map((slot): LobbyItem => ({
-          kind: 'slot',
-          slot,
-        })),
+        // The home page shows the slots on their own shelf under the games.
+        ...(banners || (selected && selected.key !== CASINO) ? [] : slots).map(
+          (slot): LobbyItem => ({
+            kind: 'slot',
+            slot,
+          }),
+        ),
       ]
   const shown = arrange(base, { query, players, sort })
   const filtered = !!selected || favoritesOnly || !!players || sort !== 'recommended'
@@ -185,27 +193,28 @@ export function GameLobby({
           />
         </div>
       )}
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <label className="relative block w-full sm:max-w-sm sm:flex-1">
-          <span className="sr-only">{t('lobby.search')}</span>
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            className="text-fg-muted pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 fill-none stroke-current stroke-2"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('lobby.search')}
-            className="placeholder:text-fg-muted min-h-11 w-full rounded-full border border-border bg-surface pr-4 pl-10 text-sm text-fg focus:border-accent-text focus:outline-none"
-          />
-        </label>
-        {banners ? null : (
-          // Two selects side by side while each has 10rem; on the narrowest phones one under the other.
+      {/* The home page has the header's search, which looks through every game and slot. */}
+      {banners ? null : (
+        <div className="mb-4 flex flex-wrap items-end gap-3">
+          <label className="relative block w-full sm:max-w-sm sm:flex-1">
+            <span className="sr-only">{t('lobby.search')}</span>
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="text-fg-muted pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 fill-none stroke-current stroke-2"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('lobby.search')}
+              className="placeholder:text-fg-muted min-h-11 w-full rounded-full border border-border bg-surface pr-4 pl-10 text-sm text-fg focus:border-accent-text focus:outline-none"
+            />
+          </label>
+          {/* Two selects side by side while each has 10rem; on the narrowest phones one under the other. */}
           <div className="flex w-full flex-wrap gap-3 sm:ml-auto sm:w-auto sm:flex-nowrap">
             <FilterSelect
               label={t('lobbyFilters.players')}
@@ -223,8 +232,8 @@ export function GameLobby({
               options={SORTS.map((value) => ({ value, label: t(`lobbyFilters.${value}`) }))}
             />
           </div>
-        )}
-      </div>
+        </div>
+      )}
       {/* What narrows the list, each removable, and how many it leaves (Baymard: applied filters overview). */}
       {chips.length > 0 ? (
         <div className="mb-4 flex flex-wrap items-center gap-2" aria-live="polite">
@@ -286,6 +295,24 @@ export function GameLobby({
           </li>
         ))}
       </ul>
+      {banners && slots.length > 0 ? (
+        <section aria-labelledby="home-slots" className="mt-8 sm:mt-14">
+          <SectionHeading
+            id="home-slots"
+            title={t('slots.title')}
+            action={{ to: `/dashboard?category=${CASINO}`, label: t('home.seeAll') }}
+          />
+          <ul className={shelf}>
+            {slots.slice(0, SLOTS_ON_HOME).map((slot) => (
+              <li key={slot.slug} className={shelfItem}>
+                <div className="flex w-full flex-col">
+                  <SlotPoster slot={slot} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {popup ? (
         <CategoryPopup
           name={popup.name}

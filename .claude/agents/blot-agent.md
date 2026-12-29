@@ -40,5 +40,8 @@ First read `.claude/agents/gaming-agent.md`: its architecture rules, definition 
   `BazarReading` (numbers fitted to self-play: refit them when the bot's bidding changes). To compare with an older bot, copy its
   `Bot/` folder under another namespace into `storage/app/private/` and duel the two there; PHP JIT makes it 1.5× faster.
 - On a phone held sideways the board draws at 800×500 inside `FitStage` (see `platform-ui`): sizes inside must not use `vw`.
+- Phones upright (2026-12-29): the table fills the height (`phoneHeight`), `--card-w` on the table container; the bidding
+  panel with Quansh is docked above the hand (`DOCK`) and your own avatar hides while it's up; on short phones declared
+  cards go away after the first trick.
 
 New durable Blot facts go in this file, short; correct stale ones.

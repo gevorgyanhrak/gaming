@@ -52,7 +52,7 @@ export function TurnHeader({
     <div
       key={`${mode}-${name ?? ''}`}
       data-turn={mode}
-      className={`relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border px-3 py-2 motion-safe:animate-rise ${
+      className={`relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border px-3 py-2 motion-safe:animate-rise max-[900px]:gap-2 max-[900px]:rounded-xl max-[900px]:py-1 ${
         mode === 'mine'
           ? 'border-[var(--color-turn)] bg-linear-to-r from-[rgb(242_193_78/0.22)] to-black/30 shadow-[0_0_24px_rgb(242_193_78/0.25)]'
           : 'border-white/12 bg-black/30'
@@ -66,22 +66,29 @@ export function TurnHeader({
       ) : mode === 'other' && name ? (
         <span
           aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-linear-to-b from-[#4a342b] to-[#1c120c] font-bold uppercase shadow-[0_0_0_2px_var(--color-turn)]"
+          className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-linear-to-b from-[#4a342b] to-[#1c120c] font-bold uppercase shadow-[0_0_0_2px_var(--color-turn)] max-[900px]:size-7 max-[900px]:rounded-lg"
         >
           {face ? <AiFace name={face} className="size-full" /> : name.slice(0, 1)}
         </span>
       ) : null}
       <div className="min-w-0 flex-1">
         <p
-          className={`text-xs font-extrabold tracking-[0.16em] uppercase ${mode === 'mine' ? 'text-[var(--color-turn)]' : 'text-gold-light/90'}`}
+          className={`text-xs font-extrabold tracking-[0.16em] uppercase max-[900px]:truncate max-[900px]:tracking-wider ${mode === 'mine' ? 'text-[var(--color-turn)]' : 'text-gold-light/90'}`}
         >
           {label}
         </p>
-        {detail ? <p className="truncate text-sm font-semibold text-white/90">{detail}</p> : null}
+        {detail ? (
+          // Phones: your own turn is said by the line above; only whose turn it is needs a name.
+          <p
+            className={`truncate text-sm font-semibold text-white/90 max-[900px]:text-xs ${mode === 'mine' ? 'max-[900px]:hidden' : ''}`}
+          >
+            {detail}
+          </p>
+        ) : null}
         {share !== null ? (
           <span
             aria-hidden="true"
-            className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/12"
+            className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/12 max-[900px]:mt-1 max-[900px]:h-1"
           >
             <span
               className={`block h-full rounded-full transition-[width,background-color] duration-1000 ease-linear ${low ? 'bg-[#ff5a4a]' : 'bg-[var(--color-turn)]'}`}
@@ -93,7 +100,7 @@ export function TurnHeader({
       {secondsLeft !== null ? (
         <span
           aria-hidden="true"
-          className={`shrink-0 text-2xl font-extrabold tabular-nums ${low ? 'text-[#ff7a6a] motion-safe:animate-pulse' : 'text-white'}`}
+          className={`shrink-0 text-2xl font-extrabold tabular-nums max-[900px]:text-lg ${low ? 'text-[#ff7a6a] motion-safe:animate-pulse' : 'text-white'}`}
         >
           {t('poker.turn.seconds', { count: secondsLeft })}
         </span>
@@ -169,7 +176,7 @@ export function BetControls({
   const betLabel = opening ? t('poker.betTo', { amount: to }) : t('poker.raiseTo', { amount: to })
 
   return (
-    <div className="flex w-full flex-col gap-3">
+    <div className="@container flex w-full flex-col gap-3 max-[900px]:gap-2">
       {adjustable && raise ? (
         <>
           {/* "More": a larger slider over the chips, opening upwards out of the panel's flow (covers nothing). */}
@@ -244,26 +251,26 @@ export function BetControls({
           </div>
 
           {/* The amount, then the chips (one row on wide screens). */}
-          <div className="flex flex-col gap-3 min-[901px]:flex-row min-[901px]:items-center">
+          <div className="flex items-center gap-2 min-[901px]:gap-3">
             {/* The amount chosen so far. */}
-            <div className="flex min-w-0 items-center justify-between gap-3 min-[901px]:flex-1">
+            <div className="flex min-w-0 items-center justify-between gap-3 max-[900px]:flex-1 max-[900px]:gap-1 min-[901px]:flex-1">
               <p className="flex min-w-0 items-baseline gap-2">
-                <span className="truncate text-xs font-semibold tracking-wider text-white/60 uppercase">
+                <span className="truncate text-xs font-semibold tracking-wider text-white/60 uppercase @max-lg:sr-only">
                   {t('poker.bets.yours')}
                 </span>
                 <output
                   key={to}
                   aria-label={t('poker.amount')}
-                  className={`text-2xl font-extrabold tabular-nums motion-safe:animate-[amount-pop_220ms_ease-out] ${amount === null ? 'text-white/70' : 'text-gold-light'}`}
+                  className={`text-2xl font-extrabold tabular-nums motion-safe:animate-[amount-pop_220ms_ease-out] @max-lg:text-lg ${amount === null ? 'text-white/70' : 'text-gold-light'}`}
                 >
                   {n(to)}
                 </output>
                 {to === raise.min ? (
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[0.65rem] font-bold text-white/70 uppercase">
+                  <span className="rounded-full bg-white/10 px-2 py-0.5 text-[0.65rem] font-bold text-white/70 uppercase @max-lg:hidden">
                     {t('poker.bets.min')}
                   </span>
                 ) : to === raise.max ? (
-                  <span className="rounded-full bg-[#ff7a45]/20 px-2 py-0.5 text-[0.65rem] font-bold text-[#ffb08a] uppercase">
+                  <span className="rounded-full bg-[#ff7a45]/20 px-2 py-0.5 text-[0.65rem] font-bold text-[#ffb08a] uppercase @max-lg:hidden">
                     {t('poker.allIn')}
                   </span>
                 ) : null}
@@ -275,15 +282,19 @@ export function BetControls({
                     setAmount(null)
                     setTapped(null)
                   }}
-                  className="min-h-9 shrink-0 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/75 transition hover:border-gold/60 hover:text-white"
+                  aria-label={t('poker.bets.clear')}
+                  className="min-h-9 shrink-0 rounded-full border border-white/15 px-3 text-xs font-semibold text-white/75 transition hover:border-gold/60 hover:text-white @max-lg:min-w-9 @max-lg:px-0"
                 >
-                  {t('poker.bets.clear')}
+                  <span className="@max-lg:hidden">{t('poker.bets.clear')}</span>
+                  <span aria-hidden="true" className="text-base @lg:hidden">
+                    ×
+                  </span>
                 </button>
               ) : null}
             </div>
 
-            {/* The chips, then More: under 360 px chips of 44 px and a closer gap keep More inside the panel. */}
-            <div className="flex shrink-0 items-end justify-between gap-1.5 max-[359px]:gap-1 sm:justify-start sm:gap-2.5">
+            {/* The chips, then More: 44 px chips on phones keep the amount, the chips and More on one line. */}
+            <div className="flex shrink-0 items-end justify-between gap-1.5 max-[359px]:gap-1 @lg:justify-start @lg:gap-2.5">
               {CHIPS.map((chip) => {
                 const picked = tapped?.value === chip.value
                 return (
@@ -299,7 +310,7 @@ export function BetControls({
                   >
                     <span
                       key={picked ? tapped.n : 0}
-                      className={`poker-chip size-12 text-sm font-black max-[359px]:size-11 sm:size-14 sm:text-base ${picked ? 'shadow-[0_0_0_3px_var(--color-turn),0_0_18px_rgb(242_193_78/0.7)] motion-safe:animate-[chip-pop_260ms_ease-out]' : ''}`}
+                      className={`poker-chip size-11 text-sm font-black min-[901px]:size-14 min-[901px]:text-base ${picked ? 'shadow-[0_0_0_3px_var(--color-turn),0_0_18px_rgb(242_193_78/0.7)] motion-safe:animate-[chip-pop_260ms_ease-out]' : ''}`}
                       style={
                         {
                           '--chip': chip.chip,
@@ -327,13 +338,15 @@ export function BetControls({
                 aria-expanded={more}
                 aria-controls="poker-more"
                 onClick={() => setMore((open) => !open)}
-                className={`flex h-12 min-w-14 items-center justify-center gap-1 rounded-full border px-3 text-xs font-extrabold tracking-wider uppercase transition sm:h-14 ${
+                className={`flex h-11 min-w-11 items-center justify-center gap-1 rounded-full border px-2.5 text-xs font-extrabold uppercase transition min-[901px]:h-14 min-[901px]:min-w-14 min-[901px]:px-3 min-[901px]:tracking-wider ${
                   more
                     ? 'border-gold bg-gold/20 text-gold-light'
                     : 'border-gold/45 bg-black/35 text-white hover:border-gold'
                 }`}
               >
-                {more ? t('poker.bets.less') : t('poker.bets.more')}
+                <span className="@max-[18.5rem]:sr-only">
+                  {more ? t('poker.bets.less') : t('poker.bets.more')}
+                </span>
                 <span
                   aria-hidden="true"
                   className={`transition-transform duration-300 ${more ? '' : 'rotate-180'}`}
@@ -347,7 +360,7 @@ export function BetControls({
       ) : null}
 
       {/* The actions the server offers now. */}
-      <div className={`grid gap-2 ${columns[offered] ?? 'grid-cols-2 sm:grid-cols-4'}`}>
+      <div className={`grid gap-2 ${columns[offered] ?? 'grid-cols-2 @lg:grid-cols-4'}`}>
         {has('fold') ? (
           <button
             type="button"
@@ -436,4 +449,4 @@ const columns: Partial<Record<number, string>> = {
 }
 
 const actionButton =
-  'min-w-0 rounded-xl border px-2 py-3 text-sm font-bold shadow-lg shadow-black/40 transition hover:brightness-110 active:translate-y-px disabled:opacity-60 min-[901px]:text-base'
+  'min-h-11 min-w-0 rounded-xl border px-1 py-2 text-[0.8rem] leading-tight min-[901px]:px-2 min-[901px]:py-3 font-bold shadow-lg shadow-black/40 transition hover:brightness-110 active:translate-y-px disabled:opacity-60 min-[901px]:text-base'

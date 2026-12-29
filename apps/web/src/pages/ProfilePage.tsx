@@ -35,7 +35,7 @@ export function ProfilePage() {
   const noGames = stats.data?.length === 0
 
   return (
-    <Container className="space-y-8 py-10">
+    <Container className="space-y-5 py-4 sm:space-y-8 sm:py-10">
       <ProfileView
         user={{
           username: user.username,
@@ -56,7 +56,8 @@ export function ProfilePage() {
         }
       />
       <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
-        <div className="surface-reward flex flex-col items-center justify-center gap-2 rounded-card p-5 text-center">
+        {/* On phones the card above already names the rank and the level. */}
+        <div className="surface-reward flex flex-col items-center justify-center gap-2 rounded-card p-5 text-center max-lg:hidden">
           <LevelBadge level={user.level} size="xl" />
           <p className="text-gold-gradient font-display text-2xl font-bold">
             {t(`ranks.${tierOf(user.level).key}`)}
@@ -64,7 +65,7 @@ export function ProfilePage() {
         </div>
         <LevelCard />
       </div>
-      <nav aria-label={t('nav.sections')} className="grid gap-2 sm:grid-cols-2 lg:hidden">
+      <nav aria-label={t('nav.sections')} className="grid grid-cols-2 gap-2 lg:hidden">
         <ButtonLink to="/history" variant="secondary">
           {t('nav.history')}
         </ButtonLink>
@@ -93,11 +94,11 @@ export function ProfilePage() {
               </div>
             ) : (
               <>
-                <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="mt-3 grid gap-2 sm:mt-4 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
                   {stats.data.map((row) => (
                     <li
                       key={row.game.slug}
-                      className="rounded-2xl border border-border bg-surface p-4"
+                      className="rounded-2xl border border-border bg-surface px-4 py-2.5 sm:p-4"
                     >
                       <GameRecord row={row} size="lg" />
                     </li>

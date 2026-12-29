@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { updateSettings } from '@/features/account/api'
 import { AccountUnavailable } from '@/features/auth/components/AccountUnavailable'
+import { MAIN_GAMES } from '@/features/casino/mainGames'
+import { GameIcon } from '@/features/catalog/components/GameArt'
+import { useGames } from '@/features/catalog/queries'
 import { UserMenu } from '@/features/auth/components/UserMenu'
 import { VerificationBanner } from '@/features/auth/components/VerificationBanner'
 import { useCurrentUser } from '@/features/auth/hooks'
@@ -203,13 +206,11 @@ export function PublicLayout() {
                   </Link>
                 ) : null}
                 {atTable ? null : <MoreMenu home={home} language={language} />}
-                {/* The logo always leads to the home page (owner, 2026-11-17). On narrow phones it gives way: under
-                  375 px, or under 400 px for a player, whose balance needs the room (ru "10,1 тыс."). */}
+                {/* The logo always leads to the home page (owner, 2026-11-17). Under 360 px it gives way to the
+                  balance or Sign up. */}
                 <Link
                   to="/"
-                  className={`flex min-w-0 items-center gap-2.5 font-display text-[0.95rem] font-semibold tracking-tight text-fg ${
-                    user.data ? 'max-[399px]:hidden' : 'max-[374px]:hidden'
-                  }`}
+                  className="flex min-w-0 items-center gap-2.5 font-display text-[0.95rem] font-semibold tracking-tight text-fg max-[359px]:hidden"
                 >
                   {brand}
                 </Link>
@@ -220,9 +221,10 @@ export function PublicLayout() {
                 aria-label={t('nav.main')}
                 className="flex items-center gap-0.5 min-[390px]:gap-1 sm:gap-2"
               >
-                <OnlineCounter />
-                {/* Under 360 px the speaker is only in the More panel, so the balance and the account fit. */}
-                <SoundToggle className="max-[359px]:hidden" />
+                {/* Phones keep the header to four things (menu, logo, search, balance with the account): the online
+                    count is on the home page and in the More panel, the speaker in the More panel. */}
+                <OnlineCounter className="max-sm:hidden" />
+                <SoundToggle className="max-sm:hidden" />
                 {/* While the account is unknown: a placeholder, or nothing once it failed (AccountUnavailable). */}
                 {user.data === undefined ? (
                   user.isPending ? (
@@ -276,7 +278,8 @@ export function PublicLayout() {
           )}
         </main>
 
-        <footer className="border-t border-(--chrome-edge) bg-emerald-900 py-8">
+        {/* Not at a table: there the page ends with the table's own actions. */}
+        <footer hidden={atTable} className="border-t border-(--chrome-edge) bg-emerald-900 py-8">
           <Container className="flex flex-col items-center justify-between gap-4 text-sm text-muted sm:flex-row">
             <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-6">
               <span className="flex items-center gap-2">
@@ -317,15 +320,12 @@ export function PublicLayout() {
             <GridIcon />
             <TabLabel>{t('nav.games')}</TabLabel>
           </NavLink>
+          <MainGameTab />
           {user.data ? (
             <>
               <NavLink to="/wallet" className={tabLink}>
                 <FishkaIcon className="size-6" />
                 <TabLabel>{t('nav.walletShort')}</TabLabel>
-              </NavLink>
-              <NavLink to="/ranks" className={tabLink}>
-                <TrophyIcon />
-                <TabLabel>{t('nav.ranks')}</TabLabel>
               </NavLink>
               <NavLink to="/profile" className={tabLink}>
                 <UserIcon />
@@ -341,6 +341,22 @@ export function PublicLayout() {
         </nav>
       ) : null}
     </div>
+  )
+}
+
+/** The middle of the tab bar: straight to the platform's main game (Blot), a raised gold medal. */
+function MainGameTab() {
+  const games = useGames()
+  const game = games.data?.find((g) => g.slug === MAIN_GAMES[0])
+  if (!game?.is_playable) return null
+
+  return (
+    <NavLink to={`/games/${game.slug}`} className={tabLink}>
+      <span className="club-medal -mt-6 flex size-13 items-center justify-center rounded-full border-4 border-night-900 text-[#3a2410] shadow-[0_6px_18px_rgb(245_192_79/0.35)]">
+        <GameIcon slug={game.slug} name={game.name} className="size-7" />
+      </span>
+      <TabLabel>{game.name}</TabLabel>
+    </NavLink>
   )
 }
 
@@ -454,6 +470,7 @@ function MoreMenu({ home, language }: { home: string; language: ReactNode }) {
               {t('sound.toggle')}
               <SoundToggle />
             </span>
+            <OnlineCounter />
             {language}
           </div>
         </div>

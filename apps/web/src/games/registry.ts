@@ -71,8 +71,9 @@ export interface GameTraits {
   modeCards?: (bet: number, seats: number) => number
   /** A winner's score of 2 is a double win (Nardi's mars); elsewhere the score is just points. */
   mars?: boolean
-  /** The board shows whose turn it is itself (poker's turn header and seat clock): the room page's caption stays away. */
-  turnOnBoard?: boolean
+  /** The board shows whose turn it is itself (poker's turn header and seat clock): the room page's caption stays away;
+   *  'phone': only on phones (Durak's status line by your hand). */
+  turnOnBoard?: boolean | 'phone'
 }
 
 const pieces = (view: View) =>
@@ -96,7 +97,12 @@ export const traits: Partial<Record<string, GameTraits>> = {
     mars: true,
   },
   // The defender gives up and takes the cards.
-  durak: { seatsOnBoard: true, material: 'cards', capture: (a, b) => !a.taking && !!b.taking },
+  durak: {
+    turnOnBoard: 'phone',
+    seatsOnBoard: true,
+    material: 'cards',
+    capture: (a, b) => !a.taking && !!b.taking,
+  },
   poker: {
     seatsOnBoard: true,
     material: 'cards',

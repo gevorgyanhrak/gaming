@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { SlotPoster } from '@/features/casino/SlotPoster'
 import { fetchSlots, slotsKey } from '@/features/casino/slots'
 import { GamePoster } from '@/features/catalog/components/GamePoster'
+import { shelf, shelfItem } from '@/features/catalog/components/posterStyles'
 import { useGames } from '@/features/catalog/queries'
+import { SectionHeading } from '@/shared/ui/SectionHeading'
 import { useFavorites } from './favorites'
 
 /**
@@ -30,12 +32,10 @@ export function FavoritesShelf() {
 
   return (
     <section aria-labelledby="favorites-title">
-      <h2 id="favorites-title" className="mb-3 text-2xl font-bold text-fg">
-        {t('favorites.title')}
-      </h2>
-      <ul className="-mx-4 flex snap-x scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto px-4 pt-1 pb-2 sm:mx-0 sm:gap-4 sm:px-0 [&::-webkit-scrollbar]:hidden">
+      <SectionHeading id="favorites-title" title={t('favorites.title')} />
+      <ul className={shelf}>
         {items.map((item) => (
-          <li key={item.key} className="flex w-[42%] shrink-0 snap-start sm:w-48 lg:w-52">
+          <li key={item.key} className={shelfItem}>
             <div className="flex w-full flex-col">{item.node}</div>
           </li>
         ))}

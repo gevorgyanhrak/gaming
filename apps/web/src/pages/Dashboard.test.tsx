@@ -42,14 +42,4 @@ describe('Dashboard welcome strip', () => {
     await userEvent.click(within(perks).getByRole('button', { name: /Lucky wheel/ }))
     expect(await screen.findByRole('dialog', { name: 'Lucky wheel' })).toBeInTheDocument()
   })
-
-  it('offers Durak under Try next, as a game card', async () => {
-    signedIn()
-    renderRoute('/')
-
-    const tryNext = await screen.findByRole('region', { name: 'Try next' })
-    const cards = await within(tryNext).findAllByRole('link')
-    expect(cards[0]).toHaveAttribute('href', '/games/durak')
-    expect(cards).toHaveLength(3)
-  })
 })

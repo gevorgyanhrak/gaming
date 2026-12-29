@@ -62,7 +62,11 @@ export function CompactSeat({
   frame,
   ai,
   label,
-}: SeatProps) {
+  large = false,
+}: SeatProps & {
+  /** A tall phone with few players: a bigger face and name. */
+  large?: boolean
+}) {
   const { t } = useTranslation()
   return (
     <li
@@ -83,14 +87,16 @@ export function CompactSeat({
             name={name}
             acting={acting}
             share={share}
-            size="sm"
+            size={large ? 'md' : 'sm'}
             level={level}
             frame={frame}
             ai={ai}
           />
         </span>
       </span>
-      <span className="mt-1 max-w-full truncate text-[0.72rem] font-medium text-white/85">
+      <span
+        className={`mt-1 max-w-full truncate font-medium text-white/85 ${large ? 'text-[0.8rem]' : 'text-[0.72rem]'}`}
+      >
         {name}
       </span>
       <span className="flex items-center gap-1">

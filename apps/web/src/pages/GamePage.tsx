@@ -24,7 +24,7 @@ export function GamePage() {
   const game = useGame(slug)
 
   return (
-    <Container className="py-4 sm:py-6">
+    <Container className="py-2 sm:py-6">
       {/* The game's own room behind its page (known from the address before the game loads). */}
       <Link
         to="/dashboard"
@@ -34,7 +34,7 @@ export function GamePage() {
         {t('game.back')}
       </Link>
 
-      <div className="mt-3">
+      <div className="mt-1 sm:mt-3">
         {game.isPending ? (
           <div data-testid="game-loading" className="space-y-4">
             <Skeleton className="h-14 w-1/3" />
@@ -138,8 +138,9 @@ function GameHero({ game }: { game: GameDetail }) {
     : []
 
   return (
-    <header className="space-y-2.5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    // Phones: the name and your record lie on the picture, so the ways to play start right under it.
+    <header className="relative space-y-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-sm:absolute max-sm:inset-x-3 max-sm:bottom-2 max-sm:z-10 max-sm:m-0">
         <ViewTransition name={titleTransition(game.slug)}>
           <h1 className="text-gold-gradient font-display text-3xl font-bold sm:text-4xl">
             {game.name}
@@ -153,7 +154,7 @@ function GameHero({ game }: { game: GameDetail }) {
               <div
                 key={key}
                 title={label}
-                className="flex items-center gap-1 rounded-full bg-black/35 px-2.5 py-1 text-sm font-bold"
+                className="flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-sm font-bold sm:bg-black/35"
               >
                 <dt className="sr-only">{label}</dt>
                 <Icon className="size-4 text-gold" aria-hidden="true" />
@@ -164,7 +165,7 @@ function GameHero({ game }: { game: GameDetail }) {
         ) : null}
       </div>
       <p
-        className="line-clamp-2 max-w-2xl text-sm text-fg/80"
+        className="line-clamp-2 max-w-2xl text-sm text-fg/80 max-sm:hidden"
         title={game.description ?? undefined}
       >
         {game.description}
@@ -172,8 +173,12 @@ function GameHero({ game }: { game: GameDetail }) {
 
       <div className="relative overflow-hidden rounded-2xl border border-gold/30 shadow-raised">
         <ViewTransition name={artTransition(game.slug)}>
-          <GameArtwork game={game} className="aspect-[16/9] max-h-44 w-full sm:max-h-52" />
+          <GameArtwork game={game} className="aspect-[16/9] max-h-36 w-full sm:max-h-52" />
         </ViewTransition>
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 bg-linear-to-t from-night-950/95 via-night-950/35 to-transparent sm:hidden"
+        />
         <p className="absolute top-2 right-2 flex gap-1.5 text-xs font-medium text-fg">
           <span className="rounded-full bg-emerald-900/85 px-2.5 py-1">
             <PlayerCount game={game} />

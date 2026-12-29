@@ -46,7 +46,8 @@ export function CategoryBanners({
     <div
       role="group"
       aria-label={t('lobby.filterLabel')}
-      className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
+      // Phones: one row that scrolls sideways, so the games themselves start on the same screen.
+      className="-mx-4 mb-4 flex snap-x scroll-px-4 [scrollbar-width:none] gap-2.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:mb-5 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden"
     >
       {options.map((option, i) => {
         return (
@@ -55,12 +56,12 @@ export function CategoryBanners({
             type="button"
             aria-haspopup="dialog"
             onClick={() => onSelect(option.key)}
-            className={`group hover-shine relative flex min-h-32 overflow-hidden rounded-3xl border bg-linear-to-br p-3 text-left shadow-[0_14px_30px_rgb(0_0_0/0.45)] transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text motion-safe:hover:scale-[1.02] sm:min-h-32 sm:p-4 ${TINTS[i % TINTS.length]} border-gold/25 hover:border-gold/60 ${i === 0 ? 'col-span-2 lg:col-span-1' : ''}`}
+            className={`group hover-shine relative flex min-h-20 w-40 shrink-0 snap-start overflow-hidden rounded-2xl border bg-linear-to-br p-3 text-left shadow-[0_14px_30px_rgb(0_0_0/0.45)] transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text motion-safe:hover:scale-[1.02] sm:min-h-32 sm:w-auto sm:rounded-3xl sm:p-4 ${TINTS[i % TINTS.length]} border-gold/25 hover:border-gold/60`}
           >
             {/* A fan of the category's posters on the right, lifting on hover. */}
             <span
               aria-hidden="true"
-              className="absolute top-2 right-1 h-14 w-24 transition-transform duration-500 ease-out [--fan:12px] motion-safe:group-hover:scale-105 sm:top-1/2 sm:-right-3 sm:h-24 sm:w-40 sm:-translate-y-1/2 sm:[--fan:22px] sm:motion-safe:group-hover:-translate-y-[55%]"
+              className="absolute top-2 right-1 h-14 w-24 transition-transform duration-500 ease-out [--fan:12px] motion-safe:group-hover:scale-105 max-sm:hidden sm:top-1/2 sm:-right-3 sm:h-24 sm:w-40 sm:-translate-y-1/2 sm:[--fan:22px] sm:motion-safe:group-hover:-translate-y-[55%]"
             >
               {option.slugs.slice(0, 3).map((slug, j) => (
                 <span
@@ -79,9 +80,9 @@ export function CategoryBanners({
                 </span>
               ))}
             </span>
-            {/* Phones: the fan sits above the words (pt-12 keeps them clear of it); from sm it is beside them. */}
-            <span className="relative z-10 mt-auto flex min-w-0 flex-col justify-end pt-12 sm:mt-0 sm:max-w-[60%] sm:pt-0">
-              <span className="font-display text-base leading-tight font-bold break-words text-fg drop-shadow max-[359px]:text-sm sm:text-2xl">
+            {/* From sm the fan of posters is beside the words; phones have the name and the count only. */}
+            <span className="relative z-10 mt-auto flex min-w-0 flex-col justify-end sm:mt-0 sm:max-w-[65%]">
+              <span className="font-display text-sm leading-tight font-bold break-words text-fg drop-shadow sm:text-xl lg:text-lg">
                 {option.name}
               </span>
               <span className="mt-1 text-xs font-semibold text-gold-light">

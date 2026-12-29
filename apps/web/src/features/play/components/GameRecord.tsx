@@ -20,23 +20,27 @@ export function GameRecord({ row, size = 'md' }: { row: GameStat; size?: 'md' | 
         </span>
         <span className="text-right">
           <span
-            className={`block leading-tight font-bold tabular-nums ${size === 'lg' ? 'text-2xl' : 'text-lg'}`}
+            className={`block leading-tight font-bold tabular-nums ${size === 'lg' ? 'text-lg sm:text-2xl' : 'text-lg'}`}
           >
             {winRate(row, i18n.language)}
           </span>
-          <span className="block text-xs text-muted">{t('dashboard.winRate')}</span>
+          <span className="block text-xs text-muted max-sm:sr-only">{t('dashboard.winRate')}</span>
         </span>
       </div>
-      <dl className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+      <dl className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm max-sm:gap-x-2 max-sm:text-[0.7rem]">
         {recordCounts(row, t).map(({ key, label, value }) => (
-          <div key={key} className="flex gap-1 whitespace-nowrap">
+          <div
+            key={key}
+            // Phones keep one line per game: played, won, lost.
+            className={`flex gap-1 whitespace-nowrap ${key === 'draws' || key === 'timedOut' ? 'max-sm:hidden' : ''}`}
+          >
             <dt className="text-muted">{label}</dt>
             <dd className="font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
       {row.best_streak > 0 ? (
-        <p className={`mt-1 text-sm ${streakTone(row)}`}>
+        <p className={`mt-1 text-sm max-sm:hidden ${streakTone(row)}`}>
           {t('dashboard.streakLine', { current: row.current_streak, best: row.best_streak })}
         </p>
       ) : null}

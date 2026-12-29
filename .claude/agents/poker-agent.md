@@ -30,6 +30,10 @@ First read `.claude/agents/gaming-agent.md`: its architecture rules, definition 
   `turnOnBoard` keeps RoomPage's caption away) and `BetControls` (chips 10/20/50/100: first tap = max(min, chip), next
   taps add, clamped; MORE = slider + ±big blind + presets + Confirm; only `legal_actions`, all-in = raise to `max`).
   The sr-only live text there is `aria-live`, not `role=status` (the hand announcement owns that role).
+- Phones (≤ 900 px, 2026-12-29): `useFitHeight` gives table + controls one screen (side by side when held sideways); your
+  hole cards replace your picture at your seat (`HoleCards narrow`), the panel keeps a fixed minimum height so the table
+  doesn't jump; `low` (< 620 px) shrinks cards, `tiny` (< 540 px) moves the pot into the corner card. Controls use
+  container queries (`@max-lg:`), since the panel is narrow on a wide sideways phone. Nothing scrolls into view any more.
 - Poker table: its phone layout applies at 900 px and below (`min-[901px]:` / `max-[900px]:` in `PokerBoard`, `HandResult`; `useMediaQuery('(max-width: 900px)')`), TASK-058. The state sends `turn_seconds` for timers drawn as a share of the turn. Nardi board art: `.nardi-*` in `styles/index.css`.
 - Poker marks `data-poker-deck`, `data-poker-hole="seat-i"`,
   `data-poker-board`, `data-poker-shown` and deals in a `useLayoutEffect` on hand/board changes.

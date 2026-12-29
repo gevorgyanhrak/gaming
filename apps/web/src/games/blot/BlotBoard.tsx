@@ -5,6 +5,7 @@ import { playSound } from '@/shared/lib/sounds'
 import { useTranslation } from 'react-i18next'
 import { useCountdown } from '@/features/play/useCountdown'
 import { FitStage, SHORT_LANDSCAPE } from '@/features/play/FitStage'
+import { useFitHeight } from '@/features/play/useFitHeight'
 import { useMediaQuery } from '@/shared/lib/useMediaQuery'
 import { AiFace } from '@/shared/ui/AiFace'
 import { LevelBadge } from '@/shared/ui/LevelBadge'
@@ -305,6 +306,10 @@ export default function BlotBoard({
   const { data: user } = useCurrentUser()
   const soundOn = Boolean(user?.profile.preferences.sound)
   const tableRef = useRef<HTMLDivElement>(null)
+  // A phone held upright: the table takes the whole height left under the bar (the event line keeps its place), so
+  // the bazar's controls can dock above a larger hand instead of covering the players at the sides.
+  const fitted = useFitHeight(tableRef, { min: 470 })
+  const phoneHeight = narrow && fitted !== null ? Math.max(430, fitted - 40) : null
   // Where each player's cards fly to, from the deck (px), measured on the table as it is on screen.
   const [targets, setTargets] = useState<Point[]>([])
   useEffect(() => {
@@ -426,13 +431,17 @@ export default function BlotBoard({
     !dealing && view.to_act === seat && seat !== me && view.phase !== 'over' && !state.result
 
   // Where each seat sits on the table, from your side: 0 you (bottom left), 1 left, 2 partner (top), 3 right.
+  // On a phone: the partner between the scoreboard and the deal's facts, the sides high enough to stay clear of the
+  // controls docked over your hand.
   const SEAT_POS = [
-    'left-[1%] bottom-[24%] min-[641px]:bottom-[3%]',
-    'left-[1%] top-[36%]',
-    // On a phone the top seat sits left of centre: the scoreboard and the deal's facts take the top right.
-    'left-[38%] top-[1%] -translate-x-1/2 min-[641px]:left-1/2',
-    'right-[1%] top-[36%]',
+    'left-[1%] bottom-[calc(var(--card-w)*1.5)] min-[641px]:bottom-[3%]',
+    'left-[1%] top-[23%] min-[641px]:top-[36%]',
+    'left-1/2 top-[1%] -translate-x-1/2',
+    'right-[1%] top-[23%] min-[641px]:top-[36%]',
   ]
+  // Phone: what's yours to decide right now (the bazar, Quansh, your combinations) docks above your hand, across the
+  // table; your own avatar steps aside for it (the turn line and the timer are over the table).
+  const docked = narrow && !dealing && !result && (bidding || has('contra') || declares.length > 0)
   // Where a played card comes from (towards the trick in the middle).
   const FROM = [
     { x: '0px', y: '170px' },
@@ -442,23 +451,37 @@ export default function BlotBoard({
   ]
 
   return (
-    <div className="space-y-3 text-white">
-      <div className="relative overflow-hidden rounded-3xl border border-gold/25 bg-[radial-gradient(ellipse_at_50%_35%,rgb(58_36_24/0.55)_0%,rgb(36_21_13/0.7)_55%,rgb(20_11_6/0.85)_100%)] shadow-[inset_0_0_80px_rgb(0_0_0/0.55)] backdrop-blur-[2px]">
+    <div className="space-y-2 text-white min-[641px]:space-y-3">
+      <div className="relative overflow-hidden rounded-2xl border border-gold/25 bg-[radial-gradient(ellipse_at_50%_35%,rgb(58_36_24/0.55)_0%,rgb(36_21_13/0.7)_55%,rgb(20_11_6/0.85)_100%)] shadow-[inset_0_0_80px_rgb(0_0_0/0.55)] backdrop-blur-[2px] min-[641px]:rounded-3xl">
         <TableAnnouncement view={view} name={name} levels={levels} describe={describe} />
 
         <FitStage width={800} height={500} enabled={short}>
           <div
             ref={tableRef}
+            style={
+              {
+                // Your cards, sized to the screen: on a phone the fan spans its width (each card's free edge is a
+                // thumb wide), as long as the height allows; held sideways, a size of the drawn table.
+                '--card-w': short
+                  ? '92px'
+                  : narrow
+                    ? 'min(21.5vw, 12.5dvh)'
+                    : 'clamp(76px, 8.4vw, 128px)',
+                ...(phoneHeight === null
+                  ? {}
+                  : { height: `${phoneHeight}px`, aspectRatio: 'auto' }),
+              } as CSSProperties
+            }
             className={
               short
                 ? 'relative size-full'
-                : 'relative mx-auto aspect-[10/16] w-full max-w-[min(30rem,calc((100dvh-9rem)*0.625))] min-[641px]:aspect-[16/10] min-[641px]:max-w-[min(72rem,calc((100dvh-10rem)*1.6))]'
+                : 'relative mx-auto aspect-[10/16] w-full max-w-[34rem] min-[641px]:aspect-[16/10] min-[641px]:max-w-[min(72rem,calc((100dvh-10rem)*1.6))]'
             }
           >
             {/* The oval table: a wood rim round green felt. */}
             <div
               aria-hidden="true"
-              className="absolute inset-x-[12%] top-[15%] bottom-[30%] rounded-[50%] bg-[linear-gradient(160deg,#8a5a2b,#5a3416_45%,#3d220d)] p-[1.6%] shadow-[0_24px_60px_rgb(0_0_0/0.65),inset_0_2px_0_rgb(255_220_160/0.35)] min-[641px]:inset-x-[11%] min-[641px]:top-[19%] min-[641px]:bottom-[17%] min-[641px]:p-[1.1%]"
+              className="absolute inset-x-[7%] top-[13%] bottom-[24%] rounded-[50%] bg-[linear-gradient(160deg,#8a5a2b,#5a3416_45%,#3d220d)] p-[1.6%] shadow-[0_24px_60px_rgb(0_0_0/0.65),inset_0_2px_0_rgb(255_220_160/0.35)] min-[641px]:inset-x-[11%] min-[641px]:top-[19%] min-[641px]:bottom-[17%] min-[641px]:p-[1.1%]"
             >
               <div className="relative h-full w-full rounded-[50%] bg-[radial-gradient(ellipse_at_50%_40%,#2f7a4c_0%,#1f5e39_55%,#15452a_100%)] shadow-[inset_0_0_0_2px_rgb(0_0_0/0.35),inset_0_14px_50px_rgb(0_0_0/0.45)]">
                 <span className="absolute inset-0 flex items-center justify-center text-center font-display text-xl font-extrabold tracking-[0.25em] text-white/[0.07] uppercase min-[641px]:text-4xl">
@@ -470,7 +493,7 @@ export default function BlotBoard({
             {/* The middle of the felt: the deck while dealing, the bazar, the trick, or the deal's result. */}
             {/* While bidding, its controls sit over the seats (on a phone the side seats reach into it). */}
             <div
-              className={`absolute inset-x-[16%] top-[19%] bottom-[34%] flex items-center justify-center min-[641px]:inset-x-[22%] min-[641px]:top-[24%] min-[641px]:bottom-[22%] ${bidding ? 'z-[25]' : ''}`}
+              className={`absolute inset-x-[14%] top-[32%] bottom-[calc(var(--card-w)*1.6)] flex items-center justify-center min-[641px]:inset-x-[22%] min-[641px]:top-[24%] min-[641px]:bottom-[22%] ${bidding ? 'z-[25]' : ''} ${result ? 'max-[640px]:inset-x-2 max-[640px]:top-[21%] max-[640px]:z-[25]' : ''}`}
             >
               {dealing ? (
                 <div
@@ -526,7 +549,9 @@ export default function BlotBoard({
                   matchOver={!!state.result}
                 />
               ) : bidding ? (
-                bidControls()
+                narrow ? null : (
+                  bidControls()
+                )
               ) : (
                 <section
                   aria-label={showingLast ? t('blot.lastTrick') : t('blot.trick')}
@@ -551,7 +576,7 @@ export default function BlotBoard({
                               '--fx': from?.x,
                               '--fy': from?.y,
                               '--card-w': narrow
-                                ? 'clamp(44px, 13vw, 60px)'
+                                ? 'clamp(46px, 15.5vw, 68px)'
                                 : 'clamp(60px, 6.6vw, 96px)',
                             } as CSSProperties
                           }
@@ -577,7 +602,7 @@ export default function BlotBoard({
                     key={seat}
                     aria-current={acting ? 'step' : undefined}
                     aria-label={`${name(seat)}, ${teamName(seat % 2)}`}
-                    className={`absolute z-20 flex flex-col items-center ${SEAT_POS[where]}`}
+                    className={`absolute z-20 flex flex-col items-center ${SEAT_POS[where]} ${where === 0 && docked ? 'invisible' : ''}`}
                     data-deal-target={where === 0 ? undefined : where}
                   >
                     <span className="relative">
@@ -607,7 +632,7 @@ export default function BlotBoard({
                             where === 3
                               ? 'top-0 right-full mr-3'
                               : where === 2
-                                ? 'top-2 right-full mr-3'
+                                ? 'top-2 right-full mr-3 max-[640px]:top-[calc(100%+1.75rem)] max-[640px]:right-auto max-[640px]:left-1/2 max-[640px]:mr-0 max-[640px]:-translate-x-1/2'
                                 : 'top-0 left-full ml-3'
                           }`}
                         >
@@ -632,7 +657,7 @@ export default function BlotBoard({
                       ) : null}
                     </span>
                     <span
-                      className={`relative -mt-1 block max-w-28 min-w-20 truncate rounded-lg border px-3 py-0.5 text-center text-xs font-bold shadow-lg min-[641px]:min-w-28 min-[641px]:text-sm ${
+                      className={`relative -mt-1 block max-w-24 min-w-18 truncate rounded-lg border px-2 py-0.5 text-center text-xs font-bold shadow-lg min-[641px]:max-w-28 min-[641px]:min-w-28 min-[641px]:px-3 min-[641px]:text-sm ${
                         acting
                           ? 'border-[#e8c66a] bg-linear-to-b from-[#fbe3a0] to-[#e3b955] text-[#2a1b0c]'
                           : 'border-white/15 bg-[#2a1a12]/95 text-white'
@@ -661,11 +686,14 @@ export default function BlotBoard({
                         ))}
                       </span>
                     ) : null}
-                    {view.phase === 'playing' && declared.length > 0 ? (
+                    {/* A short phone has no room for them past the first trick (the points stay on the avatar). */}
+                    {view.phase === 'playing' &&
+                    declared.length > 0 &&
+                    !(phoneHeight !== null && phoneHeight < 560 && tricksLeft < 8) ? (
                       <span
                         className={`flex flex-col items-center gap-1 ${
                           where === 2
-                            ? 'absolute top-2 left-full ml-24'
+                            ? 'mt-1 min-[641px]:absolute min-[641px]:top-2 min-[641px]:left-full min-[641px]:ml-24'
                             : where === 0
                               ? 'absolute bottom-full left-0 mb-2 min-[641px]:top-2 min-[641px]:bottom-auto min-[641px]:left-full min-[641px]:mb-0 min-[641px]:ml-24'
                               : 'mt-1'
@@ -700,10 +728,10 @@ export default function BlotBoard({
             </ul>
 
             {/* The scoreboard (Us | You) and the deal's facts, top right. */}
-            <div className="absolute top-[1.5%] right-[1.5%] z-20 flex max-w-[46%] flex-col items-end gap-1.5 min-[641px]:max-w-none">
+            <div className="absolute top-[1.5%] right-[1.5%] z-20 flex flex-col items-end gap-1.5 max-[640px]:inset-x-[1.5%] max-[640px]:flex-row max-[640px]:justify-between">
               <dl
                 aria-label={t('blot.score')}
-                className="grid grid-cols-2 overflow-hidden rounded-xl border border-gold/35 bg-[#1c120d]/90 text-center shadow-lg"
+                className="grid shrink-0 grid-cols-2 self-start overflow-hidden rounded-xl border border-gold/35 bg-[#1c120d]/90 text-center shadow-lg"
               >
                 {[myTeam, 1 - myTeam].map((team, i) => (
                   <div
@@ -719,48 +747,54 @@ export default function BlotBoard({
                   </div>
                 ))}
               </dl>
-              <p className="rounded-full bg-black/50 px-2 py-0.5 text-[0.65rem] text-white/70 min-[641px]:text-xs">
-                {t('blot.target')} {format(view.target)} · {t('blot.deal')} {view.hand_no}
-              </p>
-              {contract ? (
-                <p className="flex items-center gap-1.5 rounded-full border border-gold/40 bg-black/60 px-2 py-0.5 text-[0.7rem] min-[641px]:text-xs">
-                  {/* During the bazar it's only the highest bid so far; trump once the bazar is over. */}
-                  <span className="text-white/70">
-                    {view.phase === 'bidding' ? t('blot.highestBid') : t('blot.trump')}
-                  </span>
-                  <span
-                    className={`rounded bg-card px-1 font-extrabold ${red(contract.suit) ? 'text-suit-red' : 'text-suit-black'}`}
-                  >
-                    {contractText(contract)}
-                  </span>
-                  <span className="font-bold text-gold-light">×{multiplier(contract)}</span>
+              <div className="flex max-w-[33%] flex-col items-end gap-1 min-[641px]:max-w-none min-[641px]:gap-1.5">
+                <p className="rounded-xl bg-black/50 px-2 py-0.5 text-right text-[0.6875rem] text-white/70 min-[641px]:rounded-full min-[641px]:text-xs">
+                  {t('blot.target')} {format(view.target)} · {t('blot.deal')} {view.hand_no}
                 </p>
-              ) : null}
-              {view.phase === 'playing' ? (
-                <p className="rounded-full bg-black/50 px-2 py-0.5 text-[0.65rem] text-white/80 min-[641px]:text-xs">
-                  {t('blot.tricksWon', {
-                    us: view.tricks[myTeam] ?? 0,
-                    them: view.tricks[1 - myTeam] ?? 0,
-                  })}{' '}
-                  · {t('blot.tricksLeft', { count: tricksLeft })}
-                </p>
-              ) : null}
-              {(view.phase === 'bidding' || view.phase === 'answer') &&
-              view.opener !== null &&
-              !dealing ? (
-                <p className="rounded-full bg-black/50 px-2 py-0.5 text-[0.65rem] text-white/80 min-[641px]:text-xs">
-                  {t('blot.openedBy', { name: name(view.opener) })}
-                </p>
-              ) : null}
+                {contract ? (
+                  <p className="flex items-center gap-1.5 rounded-full border border-gold/40 bg-black/60 px-2 py-0.5 text-[0.7rem] min-[641px]:text-xs">
+                    {/* During the bazar it's only the highest bid so far; trump once the bazar is over. */}
+                    <span className="text-white/70 max-[640px]:sr-only">
+                      {view.phase === 'bidding' ? t('blot.highestBid') : t('blot.trump')}
+                    </span>
+                    <span
+                      className={`rounded bg-card px-1 font-extrabold whitespace-nowrap ${red(contract.suit) ? 'text-suit-red' : 'text-suit-black'}`}
+                    >
+                      {contractText(contract)}
+                    </span>
+                    <span className="font-bold text-gold-light">×{multiplier(contract)}</span>
+                  </p>
+                ) : null}
+                {view.phase === 'playing' ? (
+                  <p className="rounded-xl bg-black/50 px-2 py-0.5 text-right text-[0.6875rem] text-white/80 min-[641px]:rounded-full min-[641px]:text-xs">
+                    {t('blot.tricksWon', {
+                      us: view.tricks[myTeam] ?? 0,
+                      them: view.tricks[1 - myTeam] ?? 0,
+                    })}{' '}
+                    · {t('blot.tricksLeft', { count: tricksLeft })}
+                  </p>
+                ) : null}
+                {(view.phase === 'bidding' || view.phase === 'answer') &&
+                view.opener !== null &&
+                !dealing ? (
+                  <p className="rounded-xl bg-black/50 px-2 py-0.5 text-right text-[0.6875rem] text-white/80 min-[641px]:rounded-full min-[641px]:text-xs">
+                    {t('blot.openedBy', { name: name(view.opener) })}
+                  </p>
+                ) : null}
+              </div>
             </div>
 
-            {/* Quansh: said against the contract, from your seat. */}
-            {has('contra') && !dealing ? (
+            {narrow && bidding && !dealing && !result ? (
+              <div className={DOCK}>{bidControls()}</div>
+            ) : null}
+
+            {/* Quansh: said against the contract, from your seat (on your turn on a phone, inside the docked panel). */}
+            {has('contra') && !dealing && !(narrow && bidding) ? (
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => send({ type: 'contra' })}
-                className="absolute bottom-[25%] left-1/2 z-30 -translate-x-1/2 rounded-2xl border-2 border-[#f0a090]/60 bg-linear-to-b from-[#a8473c] to-[#6e2620] px-8 py-2.5 text-lg font-extrabold text-white shadow-[0_10px_24px_rgb(0_0_0/0.5)] transition hover:brightness-110 active:translate-y-px min-[641px]:bottom-[19%]"
+                className="absolute bottom-[calc(var(--card-w)*1.6)] left-1/2 z-30 -translate-x-1/2 rounded-2xl border-2 border-[#f0a090]/60 bg-linear-to-b from-[#a8473c] to-[#6e2620] px-8 py-2.5 text-lg font-extrabold text-white shadow-[0_10px_24px_rgb(0_0_0/0.5)] transition hover:brightness-110 active:translate-y-px min-[641px]:bottom-[19%]"
               >
                 {t('blot.call.contra')}
               </button>
@@ -770,7 +804,7 @@ export default function BlotBoard({
             {declares.length > 0 ? (
               <section
                 aria-label={t('blot.yourDeclarations')}
-                className="absolute bottom-[25%] left-1/2 z-30 flex w-max max-w-[92%] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border border-gold/40 bg-black/70 px-3 py-2 min-[641px]:bottom-[19%]"
+                className="absolute bottom-[calc(var(--card-w)*1.65)] left-1/2 z-30 flex w-max max-w-[96%] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-2xl border border-gold/40 bg-black/70 px-3 py-2 min-[641px]:bottom-[19%]"
               >
                 <span className="text-xs font-semibold text-gold-light">
                   {t('blot.yourDeclarations')}
@@ -788,7 +822,7 @@ export default function BlotBoard({
                         what: text,
                         cards: d.cards.map(labels.card).join(', '),
                       })}
-                      className="min-h-9 rounded-full border border-gold bg-gold/20 px-3 text-xs font-bold text-gold-light hover:bg-gold/30"
+                      className="min-h-11 rounded-full border border-gold bg-gold/20 px-3.5 text-sm font-bold text-gold-light hover:bg-gold/30"
                     >
                       {t('blot.declare')} · {text}
                     </button>
@@ -802,17 +836,6 @@ export default function BlotBoard({
               aria-label={t('blot.yourCards')}
               className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-1"
               data-deal-target="0"
-              // Large cards sized to the screen, as in a hand held up: about half of each shows.
-              style={
-                {
-                  // Scaled with the table when held sideways: a size of the drawn table, not of the screen.
-                  '--card-w': short
-                    ? '92px'
-                    : narrow
-                      ? 'clamp(52px, 15vw, 76px)'
-                      : 'clamp(76px, 8.4vw, 128px)',
-                } as CSSProperties
-              }
             >
               <div className="flex items-end">
                 {shownHand.map((card, i) => {
@@ -836,7 +859,7 @@ export default function BlotBoard({
                       style={{
                         marginLeft:
                           i > 0 ? `calc(var(--card-w) * ${narrow ? -0.58 : -0.5})` : undefined,
-                        transform: `translateY(calc(var(--card-w) * ${(offset * offset * 0.035).toFixed(3)} - ${canPlay ? 'var(--card-w) * 0.12' : '0px'})) rotate(${offset * (narrow ? 4 : 3.5)}deg)`,
+                        transform: `translateY(calc(var(--card-w) * ${(offset * offset * (narrow ? 0.018 : 0.035)).toFixed(3)} - ${canPlay ? 'var(--card-w) * 0.12' : '0px'})) rotate(${offset * (narrow ? 2.4 : 3.5)}deg)`,
                       }}
                     >
                       <span
@@ -853,7 +876,11 @@ export default function BlotBoard({
         </FitStage>
       </div>
       {playable.size > 0 && !dealing ? (
-        <p className="text-center text-sm font-semibold text-gold-light" aria-live="polite">
+        <p
+          // On a phone the turn line over the table says it already, and the cards you may play stand up.
+          className="text-center text-sm font-semibold text-gold-light max-[640px]:sr-only"
+          aria-live="polite"
+        >
           {declares.length > 0 ? t('blot.declareFirst') : t('blot.yourTurn')}
         </p>
       ) : null}
@@ -979,7 +1006,7 @@ export default function BlotBoard({
             ) : null}
           </>
         ) : null}
-        <div className="grid grid-cols-2 gap-2">
+        <div className={`grid gap-2 ${narrow && has('contra') ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <button
             type="button"
             disabled={pending || !has('pass')}
@@ -988,6 +1015,16 @@ export default function BlotBoard({
           >
             {t('blot.call.pass')}
           </button>
+          {narrow && has('contra') ? (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => send({ type: 'contra' })}
+              className={`${panelButton} border-[#f0a090]/60 bg-linear-to-b from-[#a8473c] to-[#6e2620]`}
+            >
+              {t('blot.call.contra')}
+            </button>
+          ) : null}
           <button
             type="button"
             disabled={pending || !canBid}
@@ -1040,11 +1077,15 @@ function dealOrder(dealer: number): number[] {
   return seats
 }
 
+/** Where a phone's controls sit: across the table, just above your cards. */
+const DOCK =
+  'absolute inset-x-2 bottom-[calc(var(--card-w)*1.58)] z-30 mx-auto flex max-w-md justify-center'
+
 const panelButton =
   'min-h-11 rounded-xl border border-white/15 bg-linear-to-b from-[#5a3a28] to-[#3a2418] px-3 text-base font-bold text-white shadow-lg shadow-black/40 transition hover:brightness-110 active:translate-y-px disabled:opacity-50'
 
 const stepButton =
-  'flex size-10 items-center justify-center rounded-lg border border-white/15 bg-linear-to-b from-[#5a3a28] to-[#3a2418] text-xl font-bold text-white disabled:opacity-40'
+  'flex size-11 items-center justify-center rounded-lg border border-white/15 bg-linear-to-b from-[#5a3a28] to-[#3a2418] text-xl font-bold text-white disabled:opacity-40'
 
 /** A round avatar with the player's initial; the turn ring shows the time left; level at the bottom right. */
 function Avatar({
@@ -1280,7 +1321,7 @@ function EventTicker({
   const latest = log[log.length - 1]
   if (!latest) return null
   return (
-    <details className="group mx-auto mt-2 max-w-3xl rounded-xl border border-white/10 bg-black/35 px-3 py-1.5 text-xs text-white/85">
+    <details className="group mx-auto max-w-3xl rounded-xl border border-white/10 bg-black/35 px-3 py-1.5 text-xs text-white/85 min-[641px]:mt-2">
       <summary className="flex min-h-7 cursor-pointer list-none items-center gap-2">
         <span className="shrink-0 font-semibold text-gold-light">{t('blot.lastEvent')}</span>
         <span className="min-w-0 flex-1 truncate" aria-live="polite">

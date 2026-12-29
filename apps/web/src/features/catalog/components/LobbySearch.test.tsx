@@ -23,16 +23,16 @@ function serveGames() {
 describe('Casino lobby', () => {
   it('finds games by name, the top games too, and says when nothing matches', async () => {
     serveGames()
-    renderRoute('/')
-    const all = await screen.findByRole('region', { name: 'All games' })
-    await within(all).findByRole('link', { name: /Durak/ })
+    // The games page; the home page leaves searching to the header.
+    renderRoute('/dashboard')
+    await screen.findByRole('link', { name: /Durak/ })
 
-    await userEvent.type(within(all).getByRole('searchbox', { name: 'Search games' }), 'po')
-    expect(within(all).getByRole('link', { name: /Poker/ })).toBeInTheDocument()
-    expect(within(all).queryByRole('link', { name: /Durak/ })).not.toBeInTheDocument()
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search games' }), 'po')
+    expect(screen.getByRole('link', { name: /Poker/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Durak/ })).not.toBeInTheDocument()
 
-    await userEvent.type(within(all).getByRole('searchbox', { name: 'Search games' }), 'zzz')
-    expect(within(all).getByRole('status')).toHaveTextContent('No game matches “pozzz”.')
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search games' }), 'zzz')
+    expect(screen.getByText('No game matches “pozzz”.')).toBeInTheDocument()
   })
 
   it('lists the slots the server offers as games of the Casino category, counted with it', async () => {

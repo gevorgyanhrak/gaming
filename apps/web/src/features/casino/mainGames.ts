@@ -1,2 +1,2 @@
-/** The platform's main games (owner, 2026-11-14), in this order: shown larger, with their TOP place. */
-export const MAIN_GAMES = ['blackjack', 'poker', 'blot'] as const
+/** The platform's main games (owner, 2026-12-29), in this order: Blot is the product, then Poker, then Durak. */
+export const MAIN_GAMES = ['blot', 'poker', 'durak'] as const

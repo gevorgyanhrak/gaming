@@ -10,7 +10,6 @@ import { GameOverPanel } from '@/features/play/components/GameOverPanel'
 import { usePublicConfig } from '@/features/platform/usePublicConfig'
 import { RoomReactions } from '@/features/reactions/components/RoomReactions'
 import { canReact } from '@/features/reactions/open'
-import { GroupBadge } from '@/features/play/components/GroupBadge'
 import { SHORT_LANDSCAPE } from '@/features/play/FitStage'
 import { PlayerProfilePopup } from '@/features/players/PlayerProfilePopup'
 import { tableFaces } from '@/shared/lib/aiPortraits'
@@ -183,16 +182,19 @@ export function RoomPage() {
     data.participants.find((p) => !p.is_bot && user && p.username === user.username)?.seat ??
     0
 
+  const boardTurn = traitsOf(data.game.slug).turnOnBoard
+  const turnOnBoard = boardTurn === 'phone' ? !wide && !short : boardTurn
   // Whose turn it is: in the bar on wide screens, under it on phones and tablets.
   const turnStatus =
-    data.status === 'active' && view && !leftTable && !traitsOf(data.game.slug).turnOnBoard ? (
+    data.status === 'active' && view && !leftTable && !turnOnBoard ? (
       <div
         // Keyed by whose turn it is: the pill pops once when your turn starts.
         key={myTurn ? 'mine' : 'theirs'}
-        className={`ml-auto max-w-[60%] shrink-0 rounded-2xl px-4 py-1.5 text-right ${myTurn ? 'bg-linear-to-b from-gold-light via-gold to-gold-dark text-black shadow-gold/20 shadow-lg motion-safe:animate-turn-pop' : 'border border-border bg-surface'}`}
+        // Phones: one slim line across the table's top; in the bar on wide screens, two lines at its end.
+        className={`rounded-2xl px-4 max-md:mx-auto max-md:flex max-md:w-fit max-md:max-w-full max-md:items-baseline max-md:gap-2 max-md:rounded-full max-md:py-1 md:ml-auto md:max-w-[60%] md:shrink-0 md:py-1.5 md:text-right ${myTurn ? 'bg-linear-to-b from-gold-light via-gold to-gold-dark text-black shadow-gold/20 shadow-lg motion-safe:animate-turn-pop' : 'border border-border bg-surface'}`}
         role="status"
       >
-        <p className="max-w-56 truncate text-sm font-semibold sm:text-base">
+        <p className="truncate text-sm font-semibold md:max-w-56 md:text-base">
           {myTurn
             ? t('room.yourTurn')
             : view.seats_to_act.length === 0
@@ -202,7 +204,9 @@ export function RoomPage() {
         </p>
         {secondsLeft !== null && !clocks && !showPlayers ? (
           // With seat plates the ring timer is on the acting player's plate instead.
-          <p className={`truncate text-xs sm:text-sm ${myTurn ? 'text-black/70' : 'text-muted'}`}>
+          <p
+            className={`shrink-0 truncate text-xs md:text-sm ${myTurn ? 'text-black/70' : 'text-muted'}`}
+          >
             {t('room.secondsLeft', { count: secondsLeft })}
           </p>
         ) : null}
@@ -234,18 +238,10 @@ export function RoomPage() {
       })()}
       <TableBar room={data} status={wide || short ? turnStatus : null} compact={short && !wide} />
       <TableBanners />
-      <Container className="space-y-4 py-4 sm:space-y-5 sm:py-6">
+      <Container className="space-y-2 py-2 max-sm:px-2 md:space-y-5 md:py-6">
         <title>{tabTitle}</title>
-        {/* Phones and tablets: the group and whose turn it is, under the bar (wider screens have both in it). */}
-        {!wide && !short && (turnStatus || data.group) ? (
-          // When both don't fit, the turn moves under the group rather than squeezing its name away.
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="max-w-full">
-              <GroupBadge room={data} />
-            </span>
-            {turnStatus}
-          </div>
-        ) : null}
+        {/* Phones: whose turn it is, in one line under the bar (the bar itself says what the table plays for). */}
+        {!wide && !short ? turnStatus : null}
 
         {/* The table chat: between the header and the table, in view while playing. */}
         <RoomReactions
@@ -264,7 +260,7 @@ export function RoomPage() {
         ) : null}
 
         {/* The table, with the game-over panel floating over its top on wide screens. */}
-        <div className={`relative space-y-4 sm:space-y-5 ${over ? 'min-h-[22rem]' : ''}`}>
+        <div className={`relative space-y-3 sm:space-y-5 ${over ? 'min-h-[22rem]' : ''}`}>
           {showPlayers ? (
             <PlayerList
               room={data}
@@ -309,7 +305,7 @@ export function RoomPage() {
           ) : null}
         </div>
 
-        <footer className="flex flex-wrap gap-3">
+        <footer className="flex flex-wrap items-center gap-3 max-md:justify-between max-md:px-2 max-md:pt-2">
           {data.status === 'active' && !leftTable ? (
             confirmResign ? (
               <>

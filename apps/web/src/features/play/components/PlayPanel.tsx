@@ -272,14 +272,14 @@ export function PlayPanel({ game, hero }: { game: GameDetail; hero: ReactNode })
                   <span className="ml-auto flex gap-1">
                     <Button
                       variant="secondary"
-                      className="min-h-11 px-3"
+                      className="min-h-11 px-3 max-sm:px-2.5 max-sm:text-xs"
                       onClick={() => setBetChoice(group.min_bet)}
                     >
                       {t('play.betMin')}
                     </Button>
                     <Button
                       variant="secondary"
-                      className="min-h-11 px-3"
+                      className="min-h-11 px-3 max-sm:px-2.5 max-sm:text-xs"
                       onClick={() => setBetChoice(betMax)}
                     >
                       {t('play.betMax')}
@@ -341,19 +341,22 @@ export function PlayPanel({ game, hero }: { game: GameDetail; hero: ReactNode })
           aria-describedby={`${id}-search`}
           disabled={busy || modeId === undefined}
           onClick={() => modeId !== undefined && search.mutate(modeId)}
-          className="group mx-auto flex w-full max-w-lg flex-col items-center rounded-2xl border border-white/20 bg-(image:--btn-play) px-6 py-4 text-white shadow-(--btn-play-shadow) transition [animation-delay:180ms] hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 motion-safe:animate-rise"
+          className="group mx-auto flex w-full max-w-lg flex-col items-center rounded-2xl border border-white/20 bg-(image:--btn-play) px-6 py-3 text-white shadow-(--btn-play-shadow) transition [animation-delay:180ms] hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 motion-safe:animate-rise sm:py-4"
         >
           <span className="flex items-center gap-3 text-2xl font-extrabold tracking-wide uppercase sm:text-3xl">
             <PlayIcon className="size-7 transition-transform motion-safe:group-hover:scale-110" />
             {t('catalog.play')}
           </span>
-          <span id={`${id}-search`} className="mt-0.5 text-sm text-white/85">
+          <span
+            id={`${id}-search`}
+            className="mt-0.5 text-center text-xs text-balance text-white/85 sm:text-sm"
+          >
             {t('play.findOpponent')} · {t('play.findOpponentHint')}
           </span>
         </button>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-2.5 sm:space-y-4">
         <ModeCard
           index={0}
           Icon={BotIcon}
@@ -414,7 +417,7 @@ export function PlayPanel({ game, hero }: { game: GameDetail; hero: ReactNode })
 
 /**
  * One way to play, as a panel: a brass medallion and the title, its options, and a button that
- * starts it. On phones the options and button take the card's full width. Panels rise in one after
+ * starts it. On phones a card is one row: the title and a line about it, the button a round arrow. Panels rise in one after
  * another.
  */
 function ModeCard({
@@ -434,26 +437,26 @@ function ModeCard({
   return (
     <section
       aria-labelledby={titleId}
-      className="club-panel grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 rounded-3xl p-4 transition hover:border-gold/40 motion-safe:animate-rise sm:items-start sm:gap-x-5 sm:p-5"
+      className="club-panel grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-0.5 rounded-2xl p-3 transition hover:border-gold/40 motion-safe:animate-rise sm:grid-cols-[auto_1fr] sm:items-start sm:gap-x-5 sm:gap-y-3 sm:rounded-3xl sm:p-5"
       style={{ animationDelay: `${150 + index * 110}ms` }}
     >
-      <span className="club-medal flex size-12 shrink-0 items-center justify-center rounded-full text-[#3a2410] sm:row-span-3 sm:size-20">
+      <span className="club-medal row-span-2 flex size-11 shrink-0 items-center justify-center rounded-full text-[#3a2410] sm:row-span-3 sm:size-20">
         <Icon className="size-6 sm:size-10" />
       </span>
-      <h3 id={titleId} className="text-gold-gradient text-xl font-extrabold sm:text-2xl">
+      <h3 id={titleId} className="text-gold-gradient text-base font-extrabold sm:text-2xl">
         {title}
       </h3>
-      <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">{children}</div>
+      <div className="col-start-2 row-start-2 min-w-0 max-sm:[&_p]:text-xs">{children}</div>
       {action ? (
-        <div className="col-span-2 sm:col-span-1 sm:col-start-2 sm:justify-self-end">
+        <div className="col-start-3 row-span-2 row-start-1 sm:col-start-2 sm:row-span-1 sm:row-start-3 sm:justify-self-end">
           <Button
             variant="outline"
             disabled={action.disabled}
             onClick={action.run}
             aria-describedby={titleId}
-            className="min-h-11 w-full sm:w-auto"
+            className="min-h-11 max-sm:size-11 max-sm:rounded-full max-sm:p-0"
           >
-            {action.label}
+            <span className="max-sm:sr-only">{action.label}</span>
             <ChevronIcon className="size-5" />
           </Button>
         </div>

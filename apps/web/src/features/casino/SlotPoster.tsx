@@ -17,7 +17,7 @@ export function SlotPoster({ slot }: { slot: Slot }) {
         to={`/casino/slots/${slot.slug}`}
         className="flex flex-1 flex-col focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-text"
       >
-        <div className="relative aspect-[3/3.4] overflow-hidden bg-black">
+        <div className="relative aspect-[3/3.4] overflow-hidden bg-linear-to-br from-night-700 to-night-900">
           {slot.image_url ? (
             <img
               src={slot.image_url}

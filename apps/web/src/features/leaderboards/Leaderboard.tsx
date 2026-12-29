@@ -11,7 +11,7 @@ import { fetchLeaderboard, leaderboardKey, type Period } from './api'
 
 const PERIODS: Period[] = ['day', 'week', 'month']
 /** The main games get their own boards (owner, 2026-11-14); the full page offers every game. */
-const MAIN = ['blackjack', 'poker', 'blot']
+const MAIN = ['blot', 'poker', 'durak']
 const MEDALS = ['#f6d27a', '#d6dbe3', '#d39360']
 
 /**
@@ -50,14 +50,18 @@ export function Leaderboard({
           onChange={setPeriod}
         />
         {compact ? null : (
-          <div role="group" aria-label={t('leaders.gameFilter')} className="flex flex-wrap gap-1.5">
+          <div
+            role="group"
+            aria-label={t('leaders.gameFilter')} // Phones: one line that scrolls sideways, not five lines of pills over the board.
+            className="flex gap-1.5 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:snap-x max-sm:[scrollbar-width:none] max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap max-sm:[&::-webkit-scrollbar]:hidden"
+          >
             {[{ slug: null, name: t('leaders.all') }, ...choices].map((g) => (
               <button
                 key={g.slug ?? 'all'}
                 type="button"
                 aria-pressed={game === g.slug}
                 onClick={() => setGame(g.slug)}
-                className="flex min-h-9 items-center gap-1.5 rounded-full border border-gold/25 bg-black/30 px-3 text-sm font-semibold transition hover:border-gold/60 aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:text-gold-light"
+                className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-gold/25 bg-black/30 px-3 text-sm font-semibold transition hover:border-gold/60 aria-pressed:border-gold aria-pressed:bg-gold/15 aria-pressed:text-gold-light max-sm:min-h-11"
               >
                 {g.slug ? (
                   <GameIcon slug={g.slug} name={g.name} className="size-4 text-gold" />

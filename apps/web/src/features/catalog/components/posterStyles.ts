@@ -13,3 +13,11 @@ export const posterArt =
 /** The name plate: dark glass over the bottom of the card. */
 export const posterPlate =
   'relative flex-1 border-t border-white/8 bg-linear-to-b from-night-700 to-night-800 px-3 pt-2.5 pb-3'
+
+/**
+ * A shelf of cards: on phones one row that scrolls sideways to the screen's edges (two and a bit show, so it's plain
+ * there is more) instead of another tall grid; `shelfItem` is one card's place in it.
+ */
+export const shelf =
+  '-mx-4 flex snap-x scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto px-4 pt-1 pb-2 sm:mx-0 sm:gap-4 sm:px-0 [&::-webkit-scrollbar]:hidden'
+export const shelfItem = 'flex w-[40%] shrink-0 snap-start sm:w-48 lg:w-52'

@@ -29,7 +29,7 @@ export function TableBar({
   const { data: user } = useCurrentUser()
 
   return (
-    <header className="sticky top-0 z-20 flex h-header items-center gap-3 border-b border-gold/20 bg-emerald-900 px-3 sm:px-6">
+    <header className="sticky top-0 z-20 flex h-header items-center gap-2.5 border-b border-gold/20 bg-emerald-900 px-2.5 max-md:h-14 sm:px-6">
       <Link
         to="/dashboard"
         className="flex size-11 shrink-0 items-center justify-center rounded-control border border-border-strong/50 bg-emerald-800 text-fg transition-colors hover:border-gold-light"
@@ -47,7 +47,17 @@ export function TableBar({
             <h1 className="truncate text-base leading-tight font-bold sm:text-lg">
               {room.game.name}
             </h1>
-            <p className="truncate text-xs text-muted">{room.mode.name}</p>
+            <p className="truncate text-xs text-muted">
+              {/* Phones: what the table plays for, here instead of a row of its own over the table. */}
+              {room.group && !compact ? (
+                <span className="md:hidden">
+                  <GroupBadge room={room} bare />
+                </span>
+              ) : (
+                <span className="md:hidden">{room.mode.name}</span>
+              )}
+              <span className="max-md:hidden">{room.mode.name}</span>
+            </p>
           </div>
           <span className={`ml-1 min-w-0 ${compact ? 'inline-flex' : 'hidden md:inline-flex'}`}>
             <GroupBadge room={room} />

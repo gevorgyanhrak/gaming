@@ -17,7 +17,7 @@ export function HistoryPage() {
   })
 
   return (
-    <Container className="py-10">
+    <Container className="py-4 sm:py-10">
       <title>{t('history.title')}</title>
       <h1 className="mb-6 text-3xl font-bold">{t('history.title')}</h1>
       {games.isPending ? (

@@ -7,11 +7,30 @@ import { groupColor } from '../groups'
  * A table's group with what it plays for: the bet (stake games), or for chip games what the game says
  * (poker: the blinds; blackjack: the smallest bet).
  */
-export function GroupBadge({ room }: { room: Pick<Room, 'group' | 'stake' | 'game'> }) {
+export function GroupBadge({
+  room,
+  bare = false,
+}: {
+  room: Pick<Room, 'group' | 'stake' | 'game'>
+  /** Only what the table plays for, as plain text (the phone's table bar, under the game's name). */
+  bare?: boolean
+}) {
   const { t, i18n } = useTranslation()
   const group = room.group
   if (!group) return null
   const format = (n: number) => n.toLocaleString(i18n.language)
+  const terms =
+    group.kind === 'chips'
+      ? t(traitsOf(room.game.slug).tableTerms ?? 'play.tableBlinds', {
+          small: format(Math.max(1, Math.floor(group.min_bet / 2))),
+          big: format(group.min_bet),
+        })
+      : t('play.tableBet', { amount: format(room.stake) })
+  if (bare) {
+    return (
+      <span className="font-semibold whitespace-nowrap text-gold-light tabular-nums">{terms}</span>
+    )
+  }
 
   return (
     // On a narrow screen the group's name gives way (truncates); what the table plays for stays whole.
@@ -24,15 +43,7 @@ export function GroupBadge({ room }: { room: Pick<Room, 'group' | 'stake' | 'gam
       <span className="truncate">
         {t('play.groupBadge', { group: t(`groups.${group.slug}` as 'groups.beginner') })}
       </span>
-      <span className="shrink-0 whitespace-nowrap text-gold-light tabular-nums">
-        ·{' '}
-        {group.kind === 'chips'
-          ? t(traitsOf(room.game.slug).tableTerms ?? 'play.tableBlinds', {
-              small: format(Math.max(1, Math.floor(group.min_bet / 2))),
-              big: format(group.min_bet),
-            })
-          : t('play.tableBet', { amount: format(room.stake) })}
-      </span>
+      <span className="shrink-0 whitespace-nowrap text-gold-light tabular-nums">· {terms}</span>
     </span>
   )
 }

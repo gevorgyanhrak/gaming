@@ -12,6 +12,9 @@ const MEDALS = [
   'linear-gradient(135deg,#ffd9b0,#c9803e 55%,#7d4a1d)',
 ]
 
+/** How many places a phone shows before "See all". */
+const SHORT = 5
+
 const rowKey = (row: RankingRow) => (row.is_ai ? `ai:${row.name}` : `u:${row.username}`)
 
 /**
@@ -36,6 +39,8 @@ export function RankingList({
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState<RankingRow | null>(null)
+  // Phones show the first five until asked for the rest.
+  const [all, setAll] = useState(false)
   const listRef = useRef<HTMLOListElement>(null)
   const places = useRef(new Map<string, number>())
 
@@ -90,11 +95,11 @@ export function RankingList({
   return (
     <>
       <ol ref={listRef} aria-label={label} className="@container space-y-1.5">
-        {rows.map((row) => (
+        {rows.map((row, i) => (
           <li
             key={rowKey(row)}
             data-rank-key={rowKey(row)}
-            className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${
+            className={`flex items-center gap-3 rounded-xl border px-3 py-2 ${!all && i >= SHORT ? 'max-sm:hidden' : ''} ${
               row.rank <= 3
                 ? 'border-gold/35 bg-gold/[0.08] shadow-[inset_0_0_18px_rgb(226_184_79/0.08)]'
                 : 'border-white/5 bg-black/30'
@@ -136,7 +141,7 @@ export function RankingList({
               />
             </button>
             {/* In a narrow list (a phone, a side column) the score goes under the name, so the name keeps room. */}
-            <span className="flex min-w-0 flex-1 flex-col @xs:flex-row @xs:items-center @xs:gap-3">
+            <span className="flex min-w-0 flex-1 flex-col @md:flex-row @md:items-center @md:gap-3">
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex min-w-0 items-center gap-1.5">
                   <span className="truncate text-sm font-bold">{row.name}</span>
@@ -144,7 +149,7 @@ export function RankingList({
                 </span>
                 {/* The games behind a points score: how many, and the share won. */}
                 {row.played ? (
-                  <span className="truncate text-xs text-muted tabular-nums">
+                  <span className="hidden truncate text-xs text-muted tabular-nums @md:block">
                     {t('rankings.played', { count: row.played })} ·{' '}
                     {t('rankings.winRate', {
                       rate: Math.round(((row.wins ?? 0) / row.played) * 100),
@@ -152,13 +157,22 @@ export function RankingList({
                   </span>
                 ) : null}
               </span>
-              <span className="flex shrink-0 items-center gap-1 text-sm font-extrabold text-gold-light tabular-nums @xs:text-base">
+              <span className="flex shrink-0 items-center gap-1 text-sm font-extrabold text-gold-light tabular-nums @md:text-base">
                 {value(row)}
               </span>
             </span>
           </li>
         ))}
       </ol>
+      {!all && rows.length > SHORT ? (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="mt-2 min-h-11 w-full rounded-control border border-white/10 text-sm font-semibold text-gold-light sm:hidden"
+        >
+          {t('home.seeAll')}
+        </button>
+      ) : null}
       {open ? (
         <PlayerProfilePopup
           player={{

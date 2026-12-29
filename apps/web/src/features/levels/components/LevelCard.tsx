@@ -51,7 +51,7 @@ export function LevelCard({
       <LevelProgress status={level.data} />
       {next ? (
         <p
-          className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-muted ${compact ? 'mt-1.5 text-xs' : 'mt-3 text-sm'}`}
+          className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-muted ${compact ? 'mt-1.5 text-xs max-sm:hidden' : 'mt-3 text-sm'}`}
         >
           <span>{t('level.nextReward', { level: next.level })}:</span>
           <span className="inline-flex items-center gap-1 font-semibold text-gold-light tabular-nums">

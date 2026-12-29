@@ -11,7 +11,7 @@ export function RanksPage() {
   const { data: user } = useCurrentUser()
 
   return (
-    <Container className="space-y-6 py-8 sm:py-10">
+    <Container className="space-y-6 py-4 sm:py-10">
       <title>{t('ranks.title')}</title>
       <h1 className="text-gold-gradient font-display text-4xl font-bold">{t('ranks.title')}</h1>
       <section className="surface-walnut rounded-panel px-4 py-6 sm:px-6">

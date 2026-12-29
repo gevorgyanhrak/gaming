@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { walletKey } from '@/features/wallet/api'
 import { FishkaIcon } from '@/features/wallet/components/FishkaIcon'
 import { playUiSound } from '@/shared/lib/sounds'
 import { Button } from '@/shared/ui/Button'
+import { ChevronIcon } from '@/shared/ui/icons'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { claimMission, type Mission, missionsKey, useMissions } from './api'
 
@@ -15,6 +17,8 @@ export function MissionsPanel() {
   const { t } = useTranslation()
   const missions = useMissions()
   const queryClient = useQueryClient()
+  // Phones fold the list: null until the player chooses, and then a finished mission opens it by itself.
+  const [chosen, setChosen] = useState<boolean | null>(null)
   const claim = useMutation({
     mutationFn: claimMission,
     onSuccess: (next) => {
@@ -24,18 +28,40 @@ export function MissionsPanel() {
     },
   })
 
-  if (missions.isLoading) return <Skeleton className="h-56 rounded-panel" />
+  if (missions.isLoading) return <Skeleton className="h-16 rounded-panel lg:h-56" />
   if (!missions.data || missions.data.length === 0) return null
 
+  const finished = missions.data.filter((m) => m.progress >= m.target).length
+  const open = chosen ?? missions.data.some((m) => m.progress >= m.target && !m.claimed)
   const day = missions.data.filter((m) => m.period === 'day')
   const week = missions.data.filter((m) => m.period === 'week')
 
   return (
     <section aria-labelledby="missions-title" className="club-panel-glass rounded-panel p-4 sm:p-5">
-      <h2 id="missions-title" className="text-lg font-bold">
-        {t('missions.title')}
-      </h2>
-      <div className="mt-3 grid gap-4 lg:grid-cols-2">
+      <div className="relative flex min-h-9 items-center justify-between gap-3">
+        <h2 id="missions-title" className="text-lg font-bold">
+          {t('missions.title')}
+        </h2>
+        <span className="flex items-center gap-2 text-sm font-semibold text-gold-light tabular-nums lg:hidden">
+          {finished} / {missions.data.length}
+          <ChevronIcon
+            className={`size-5 text-muted transition-transform duration-200 ${open ? '-rotate-90' : 'rotate-90'}`}
+          />
+        </span>
+        {/* The whole row is the button on phones and tablets; from 1024 px the list is always open. */}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="missions-list"
+          aria-label={t('missions.title')}
+          onClick={() => setChosen(!open)}
+          className="absolute -inset-3 rounded-panel focus-visible:outline-2 focus-visible:outline-accent-text lg:hidden"
+        />
+      </div>
+      <div
+        id="missions-list"
+        className={`mt-3 grid gap-4 lg:grid-cols-2 ${open ? '' : 'max-lg:hidden'}`}
+      >
         <MissionGroup
           title={t('missions.today')}
           missions={day}

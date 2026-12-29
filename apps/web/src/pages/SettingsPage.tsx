@@ -16,7 +16,7 @@ export function SettingsPage() {
   if (!user) return null
 
   return (
-    <Container className="py-10">
+    <Container className="py-4 sm:py-10">
       <div className="mx-auto max-w-3xl space-y-6">
         <title>{t('settings.title')}</title>
         <h1 className="text-3xl font-bold">{t('settings.title')}</h1>

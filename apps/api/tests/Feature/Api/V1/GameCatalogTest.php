@@ -31,7 +31,7 @@ it('gives each game its category, translated, or none', function () {
 
     $this->getJson('/api/v1/games', ['Accept-Language' => 'ru'])
         ->assertOk()
-        ->assertJsonPath('data.0.category', ['slug' => 'card', 'name' => 'Карточные игры', 'sort_order' => 20])
+        ->assertJsonPath('data.0.category', ['slug' => 'card', 'name' => 'Карточные игры', 'sort_order' => 3])
         ->assertJsonPath('data.1.category', null);
 });
 
@@ -100,7 +100,7 @@ it('seeds the games without overwriting admin changes', function () {
     $this->seed(GameSeeder::class);
 
     expect(Game::query()->ordered()->pluck('slug')->all())
-        ->toBe(['nardi', 'chess', 'checkers', 'durak', 'poker', 'blackjack', 'blot', 'domino', 'ludo', 'pool', 'rummy'])
+        ->toBe(['blot', 'poker', 'durak', 'nardi', 'chess', 'checkers', 'blackjack', 'domino', 'ludo', 'pool', 'rummy'])
         ->and(Game::query()->where('is_enabled', true)->pluck('slug')->all())->toBe(['nardi', 'chess', 'checkers', 'durak', 'poker', 'blackjack', 'blot', 'domino', 'ludo', 'pool', 'rummy']);
 
     Game::query()->where('slug', 'chess')->firstOrFail()
@@ -135,6 +135,6 @@ it('says how many people play a game now — people only, never AI — where its
         ->assertJsonPath('data.1.show_online', false)->assertJsonPath('data.1.playing_now', null);
 });
 
-it('puts the Casino shelf first in the catalog', function () {
-    expect(GameCategory::query()->orderBy('sort_order')->value('slug'))->toBe('casino');
+it('puts the Card games shelf first, the Casino shelf next in the catalog', function () {
+    expect(GameCategory::query()->orderBy('sort_order')->pluck('slug')->take(2)->all())->toBe(['card', 'casino']);
 });

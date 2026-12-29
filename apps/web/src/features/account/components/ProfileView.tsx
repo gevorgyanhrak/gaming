@@ -16,9 +16,9 @@ export function ProfileView({ user, actions }: { user: PublicUser; actions?: Rea
   const date = (iso: string) => formatDate(iso, i18n.language, 'long')
 
   return (
-    <article className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
+    <article className="rounded-2xl border border-border bg-surface p-4 sm:p-8">
       <title>{name}</title>
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+      <div className="flex items-center gap-4 max-sm:flex-wrap sm:gap-6">
         <Avatar
           url={user.avatar_url}
           name={name}
@@ -28,7 +28,7 @@ export function ProfileView({ user, actions }: { user: PublicUser; actions?: Rea
         />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="truncate text-2xl font-bold">{name}</h1>
+            <h1 className="truncate text-xl font-bold sm:text-2xl">{name}</h1>
             {/* The player's rank emblem and name (earned by playing). */}
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-light">
               <RankEmblem level={user.level} size={26} />
@@ -42,28 +42,28 @@ export function ProfileView({ user, actions }: { user: PublicUser; actions?: Rea
             ) : null}
           </div>
           <p className="text-muted">@{user.username}</p>
-          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
+          <dl className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted sm:mt-3 sm:text-sm">
             {user.country ? (
               <div className="flex gap-1.5">
                 <dt>{t('profile.country')}:</dt>
                 <dd className="text-fg">{countryName(user.country, i18n.language)}</dd>
               </div>
             ) : null}
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-x-1.5">
               <dt>{t('profile.memberSince')}</dt>
               <dd className="text-fg">{date(user.created_at)}</dd>
             </div>
             {user.last_active_at ? (
-              <div className="flex gap-1.5">
+              <div className="flex gap-1.5 max-sm:hidden">
                 <dt>{t('profile.lastActive')}</dt>
                 <dd className="text-fg">{date(user.last_active_at)}</dd>
               </div>
             ) : null}
           </dl>
         </div>
-        {actions}
+        {actions ? <div className="max-sm:w-full max-sm:[&>*]:w-full">{actions}</div> : null}
       </div>
-      {user.bio ? <p className="mt-6 whitespace-pre-line text-fg/90">{user.bio}</p> : null}
+      {user.bio ? <p className="mt-4 whitespace-pre-line text-fg/90">{user.bio}</p> : null}
       <PlayerAchievements achievements={user.achievements ?? []} />
     </article>
   )

@@ -5,8 +5,9 @@ import { useCurrentUser } from '@/features/auth/hooks'
 import { fetchMyGames, myGamesKey } from '@/features/play/api'
 import { useGames } from '../queries'
 import { GamePoster } from './GamePoster'
+import { shelf, shelfItem } from './posterStyles'
 
-const SHOW = 4
+const SHOW = 6
 
 /**
  * The games the signed-in player played last (from their own game history), newest first, each once. Nothing for
@@ -30,15 +31,11 @@ export function RecentlyPlayed() {
   if (!user || recent.length === 0) return null
 
   return (
-    <section aria-labelledby="recently-played" className="mt-14">
-      <SectionHeading
-        id="recently-played"
-        eyebrow={t('home.eyebrows.recent')}
-        title={t('lobby.recent')}
-      />
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+    <section aria-labelledby="recently-played">
+      <SectionHeading id="recently-played" title={t('lobby.recent')} />
+      <ul className={shelf}>
         {recent.map((game) => (
-          <li key={game.slug} className="flex">
+          <li key={game.slug} className={shelfItem}>
             <div className="flex w-full flex-col">
               {/* The lobby below shows these games too: only its posters travel to the game page. */}
               <GamePoster game={game} morph={false} />

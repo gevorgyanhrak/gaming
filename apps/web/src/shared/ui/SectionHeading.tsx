@@ -19,7 +19,7 @@ export function SectionHeading({
   as?: 'h1' | 'h2'
 }) {
   return (
-    <div className="mb-5 flex items-end justify-between gap-4">
+    <div className="mb-3.5 flex items-end justify-between gap-4">
       <div className="min-w-0">
         {eyebrow ? (
           <p className="mb-1.5 flex items-center gap-2 text-[0.7rem] font-bold tracking-[0.18em] text-violet-400 uppercase">
@@ -30,14 +30,14 @@ export function SectionHeading({
             {eyebrow}
           </p>
         ) : null}
-        <Tag id={id} className="text-2xl font-bold text-fg sm:text-[1.75rem]">
+        <Tag id={id} className="text-xl font-bold text-fg sm:text-[1.75rem]">
           {title}
         </Tag>
       </div>
       {action ? (
         <Link
           to={action.to}
-          className="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/12 px-3.5 py-1.5 text-sm font-semibold text-fg transition-colors hover:border-gold/60 hover:text-gold-light"
+          className="group inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-white/12 px-3.5 py-1.5 text-sm font-semibold text-fg transition-colors hover:border-gold/60 hover:text-gold-light"
         >
           {action.label}
           <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">

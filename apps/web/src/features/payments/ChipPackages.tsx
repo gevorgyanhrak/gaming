@@ -63,7 +63,7 @@ export function ChipPackages({ compact = false }: { compact?: boolean }) {
         </div>
       ) : null}
       <ul
-        className={`mt-3 grid gap-2 ${compact ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5'}`}
+        className={`mt-3 grid gap-2 ${compact ? 'grid-cols-1' : 'pt-3 max-sm:-mx-4 max-sm:snap-x max-sm:[scrollbar-width:none] max-sm:auto-cols-[42%] max-sm:grid-flow-col max-sm:overflow-x-auto max-sm:px-4 sm:grid-cols-3 sm:gap-3 sm:pt-0 lg:grid-cols-5 max-sm:[&::-webkit-scrollbar]:hidden'}`}
       >
         {list.map((pack) => (
           <li key={pack.slug} className={compact ? '' : 'flex'}>

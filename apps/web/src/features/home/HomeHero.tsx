@@ -14,10 +14,10 @@ import { ButtonLink } from '@/shared/ui/Button'
 import { NightSky } from './NightSky'
 import { Container } from '@/shared/ui/Container'
 
-/** The fan: left, centre (in front), right. */
+/** The fan, by weight: the main game in the centre, in front; the second left, the third right. */
 const FAN = [
-  { x: '-58%', y: '8%', rotate: -14, z: 1, delay: '0s' },
   { x: '0%', y: '-4%', rotate: 0, z: 3, delay: '1.2s' },
+  { x: '-58%', y: '8%', rotate: -14, z: 1, delay: '0s' },
   { x: '58%', y: '8%', rotate: 14, z: 2, delay: '2.4s' },
 ]
 
@@ -45,7 +45,7 @@ export function HomeHero() {
     <section className="relative isolate overflow-hidden border-b border-white/6">
       <NightSky />
 
-      <Container className="grid items-center gap-10 py-12 sm:py-16 lg:min-h-[34rem] lg:grid-cols-[1.05fr_1fr] lg:py-20">
+      <Container className="grid items-center gap-10 py-7 sm:py-16 lg:min-h-[34rem] lg:grid-cols-[1.05fr_1fr] lg:py-20">
         <div className="text-center lg:text-left">
           <p className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-fg backdrop-blur motion-safe:animate-rise">
             <span
@@ -54,13 +54,13 @@ export function HomeHero() {
             />
             {t('casino.eyebrow')}
           </p>
-          <h1 className="hero-title mt-5 text-4xl leading-[1.08] font-bold text-balance [animation-delay:80ms] motion-safe:animate-rise sm:text-5xl xl:text-6xl">
+          <h1 className="hero-title mt-4 text-[2rem] leading-[1.1] font-bold text-balance [animation-delay:80ms] motion-safe:animate-rise sm:text-5xl xl:text-6xl">
             {t('casino.title')}
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-base text-muted [animation-delay:160ms] motion-safe:animate-rise sm:text-lg lg:mx-0">
+          <p className="mx-auto mt-3 max-w-xl text-base text-muted [animation-delay:160ms] motion-safe:animate-rise sm:text-lg lg:mx-0">
             {t('casino.subtitle')}
           </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3 [animation-delay:240ms] motion-safe:animate-rise lg:justify-start">
+          <div className="mt-5 flex flex-wrap justify-center gap-3 [animation-delay:240ms] motion-safe:animate-rise sm:mt-8 lg:justify-start">
             {user === null ? (
               <>
                 <ButtonLink to="/register" size="lg" className="group">
@@ -85,7 +85,7 @@ export function HomeHero() {
           </div>
 
           {/* Real numbers only: each shows once the server has said it. */}
-          <dl className="mt-9 flex flex-wrap justify-center gap-x-8 gap-y-4 [animation-delay:320ms] motion-safe:animate-rise lg:justify-start">
+          <dl className="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-4 [animation-delay:320ms] motion-safe:animate-rise sm:mt-9 sm:gap-x-8 lg:justify-start">
             {online !== null ? (
               <Stat value={number(online)} label={t('home.onlineNow')} live />
             ) : null}
@@ -99,7 +99,7 @@ export function HomeHero() {
                 the real count above. */}
             {demo !== null ? <DemoStat value={demo} format={number} /> : null}
           </dl>
-          <p className="mt-7 inline-flex items-center gap-2 text-xs text-muted">
+          <p className="mt-5 inline-flex items-center gap-2 text-xs text-muted sm:mt-7">
             <FishkaIcon className="size-4 shrink-0" />
             {t('casino.playMoney')}
           </p>

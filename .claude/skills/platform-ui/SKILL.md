@@ -33,15 +33,18 @@ description: How game-platform's shared React UI works — visual identity and b
   (`GamesPage`, public, filter pills; the header's Games and the tab bar link here); `/games` redirects to `/dashboard`
   keeping `?category=`/`?q=` (`GamesRedirect`); `/games/:slug` unchanged. Sign-in and verify land on `/`.
 - Game page (compact, 2026-11-14): one-line record chips in the hero, modes as compact pills (Blot: name + target; win/bet once under PLAY), groups as one compact row (short numbers, full figures in title/sr-only), rules in a `<details>`. `games.show_online` (admin toggle) + `playing_now` (people in active rooms, `Game::playingNow()` cached 15 s) drive the "N playing" chip, shown only when > 0.
-- Casino home (2026-11-14): `features/casino` — `CasinoHero` (gold dust, floating chips, `.casino-gold` title sweep, glowing CTA; animations `float-chip`, `gold-dust`, `gold-glow`, `gold-sweep`, all `motion-safe:`) and `GameShowcase` (main games blackjack/poker/blot as big themed cards, others as a compact row) on `/`.
+- Casino home (2026-11-14): `features/casino` — `CasinoHero` (gold dust, floating chips, `.casino-gold` title sweep, glowing CTA; animations `float-chip`, `gold-dust`, `gold-glow`, `gold-sweep`, all `motion-safe:`) and `GameShowcase` (the main games) on `/`.
 - Lobby (TASK-048): in "All" the first game (admin order) is a double-width featured `GamePoster` (`featured`, wide art,
   `lg:grid-cols-6`); category views stay plain.
-- Home (2026-11-15): CasinoHero → "Top games" (`GameShowcase`, `features/casino/mainGames.ts`, TOP n `.top-badge`) →
-  "All games" (`GameGrid banners exclude={MAIN_GAMES}` → `CategoryBanners`, aria-pressed filters; a category lists its
-  top games too) → Big Wins + leaderboards → ranks. `/games` keeps the pills.
+- Home (2026-12-29, `docs/design/MOBILE_FIRST_REVIEW.md`): main games Blot, Poker, Durak (`features/casino/mainGames.ts`,
+  also `games.sort_order`) → `GameShowcase` (Blot the large card with the only gold button) → promos → missions (folded on
+  phones) → recently played and favourites as sideways shelves (`posterStyles.shelf`) → category banners, the other games,
+  a slots shelf (12) → wins and rankings (5 rows + "See all" on phones). No search field here: the header has it.
+- Phone chrome: header = menu, logo, search, balance, avatar (online and sound in `MoreMenu`); the tab bar's raised middle
+  button opens the main game; no footer in rooms; the turn pill is one line. `GamePoster` quick seat only where hover exists.
 - Home dashboard (2026-11-16): a compact welcome strip (avatar, greeting, Choose a game) with three perk tiles —
-  `DailyBonusTile`, `GiftTiles` (features/gifts: free gift + lucky wheel) — icon over label on phones; "Try next" =
-  `GamePoster` cards, Durak always first (`ALWAYS_TRY`). Home lobby: search over every game, `RecentlyPlayed`
+  `DailyBonusTile`, `GiftTiles` (features/gifts: free gift + lucky wheel) — icon over label on phones
+  (no "Try next" since 2026-12-29). Home lobby: `RecentlyPlayed`
   (from `/me/games`), Casino shelf (`casino` category: Blackjack, Poker).
 - Game catalog (TASK-056): `game_categories` + `games.game_category_id`, `category` on each game in `/games`; admin Games → Categories. Web: `GameGrid` → `features/catalog/components/GameLobby`
   (shelves come from the games; `_other` is reserved for uncategorised; on home/dashboard a banner opens `CategoryPopup` —

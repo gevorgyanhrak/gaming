@@ -30,16 +30,16 @@ function serveGames() {
 }
 
 describe('Casino home', () => {
-  it('shows Blackjack, Poker and Blot as the top games, in that order, with their place', async () => {
+  it('shows Blot, Poker and Durak as the top games, in that order, with their place', async () => {
     serveGames()
     renderRoute('/')
 
     const top = await screen.findByRole('region', { name: 'Top games' })
     const cards = await within(top).findAllByRole('link', { name: /Play / })
     expect(cards.map((c) => c.getAttribute('href'))).toEqual([
-      '/games/blackjack',
-      '/games/poker',
       '/games/blot',
+      '/games/poker',
+      '/games/durak',
     ])
     expect(within(cards[0]!).getByText('TOP 1')).toBeInTheDocument()
     expect(within(cards[2]!).getByText('TOP 3')).toBeInTheDocument()
@@ -52,11 +52,11 @@ describe('Casino home', () => {
     renderRoute('/')
 
     const all = await screen.findByRole('region', { name: 'All games' })
-    const posters = await within(all).findAllByRole('link', { name: /Chess|Nardi|Durak/ })
+    const posters = await within(all).findAllByRole('link', { name: /Chess|Nardi|Blackjack/ })
     expect(posters.map((p) => p.getAttribute('href'))).toEqual([
       '/games/chess',
       '/games/nardi',
-      '/games/durak',
+      '/games/blackjack',
     ])
     // The top games are above, not repeated under "All".
     expect(within(all).queryByRole('link', { name: /Poker/ })).not.toBeInTheDocument()
@@ -68,5 +68,19 @@ describe('Casino home', () => {
     expect(within(popup).getByRole('link', { name: /Poker/ })).toBeInTheDocument()
     expect(within(popup).getByRole('link', { name: /Durak/ })).toBeInTheDocument()
     expect(within(popup).queryByRole('link', { name: /Chess/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps Blot one tap away in the phone tab bar', async () => {
+    server.use(
+      http.get('*/api/v1/games', () =>
+        HttpResponse.json({
+          data: [gameFixture({ slug: 'blot', name: 'Blot', category: card, is_playable: true })],
+        }),
+      ),
+    )
+    // A page without game cards, so the only link to Blot is the tab bar's.
+    renderRoute('/login')
+
+    expect(await screen.findByRole('link', { name: /Blot/ })).toHaveAttribute('href', '/games/blot')
   })
 })

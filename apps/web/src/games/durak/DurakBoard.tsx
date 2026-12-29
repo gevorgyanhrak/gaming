@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCountdown } from '@/features/play/useCountdown'
+import { SHORT_LANDSCAPE } from '@/features/play/FitStage'
 import { useFitHeight } from '@/features/play/useFitHeight'
 import { waitingCaption } from '@/features/play/turnCaption'
 import { useMediaQuery } from '@/shared/lib/useMediaQuery'
@@ -47,15 +48,18 @@ const PLACES: Record<number, Place[]> = {
 /**
  * Card width on the table (CSS), from the table area's size in container units: the larger of
  * "all pairs in one row" and "two rows", within the size limits. The bout area is the table area
- * less the piles (wide: deck on the left, discard on the right; phone: piles above).
+ * less the piles (wide: deck on the left, discard on the right; phone: piles above; low screens: piles at the left).
  */
-const boutCard = (wide: boolean, pairs: number) => {
+const boutCard = (layout: 'wide' | 'phone' | 'low', pairs: number) => {
   const n = Math.max(1, pairs)
-  const [side, top] = wide ? [272, 24] : [16, 64]
+  const [side, top] = { wide: [272, 24], phone: [16, 64], low: [124, 8] }[layout] as [
+    number,
+    number,
+  ]
   const fit = (perRow: number, rows: number) =>
     `min((100cqw - ${side + 12 * (perRow - 1)}px) / ${1.2 * perRow}, (100cqh - ${top + 8 * (rows - 1)}px) / ${1.83 * rows})`
   const best = `max(${fit(n, 1)}, ${fit(Math.ceil(n / 2), 2)})`
-  return wide ? `clamp(56px, ${best}, 96px)` : `clamp(40px, ${best}, 64px)`
+  return layout === 'wide' ? `clamp(56px, ${best}, 96px)` : `clamp(36px, ${best}, 84px)`
 }
 
 /** Your hand in a readable order: suits together, ranks ascending, trumps last. */
@@ -92,7 +96,11 @@ export default function DurakBoard({
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)')
 
   const stage = useRef<HTMLDivElement>(null)
-  const height = useFitHeight(stage, { min: 420 })
+  const sideways = useMediaQuery(SHORT_LANDSCAPE) && !wide
+  const height = useFitHeight(stage, { min: sideways ? 270 : 420 })
+  // Phones: a low screen puts the piles beside the bout; a tall one has room for bigger cards and players.
+  const low = !wide && height !== null && height < 620
+  const tall = !wide && !low
   const handList = useRef<HTMLUListElement>(null)
   const actionButton = useRef<HTMLButtonElement>(null)
   const tapped = useRef<{ card: string; rect: DOMRect } | null>(null)
@@ -239,14 +247,26 @@ export default function DurakBoard({
         gridTemplateRows: 'auto minmax(0,1fr) auto',
         gridTemplateAreas: `"${row('top')}" "${row('table')}" "${[hasLeft ? 'me' : null, 'me', hasRight ? 'me' : null].filter(Boolean).join(' ')}"`,
       }
-    : {
-        gridTemplateColumns: 'minmax(0,1fr)',
-        gridTemplateRows: 'auto minmax(0,1fr) auto',
-        gridTemplateAreas: '"top" "table" "me"',
-      }
+    : sideways
+      ? {
+          gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)',
+          gridTemplateRows: 'minmax(0,1fr) auto',
+          gridTemplateAreas: '"top table" "me me"',
+        }
+      : {
+          gridTemplateColumns: 'minmax(0,1fr)',
+          gridTemplateRows: 'auto minmax(0,1fr) auto',
+          gridTemplateAreas: '"top" "table" "me"',
+        }
 
   const myRole = roleOf(me)
-  const handCard = wide ? Math.max(60, Math.min(88, Math.round((height ?? 640) * 0.14))) : 64
+  const handCard = wide
+    ? Math.max(60, Math.min(88, Math.round((height ?? 640) * 0.14)))
+    : sideways
+      ? 56
+      : tall
+        ? 76
+        : 64
 
   const pairs = (list: Pair[], ghostly: boolean) =>
     list.map((pair, i) => (
@@ -331,7 +351,7 @@ export default function DurakBoard({
           >
             {others.map((other) => {
               const { key, ...props } = seatProps(other)
-              return <CompactSeat key={key} {...props} />
+              return <CompactSeat key={key} {...props} large={tall && others.length < 5} />
             })}
           </ul>
         )}
@@ -356,17 +376,19 @@ export default function DurakBoard({
             className={
               wide
                 ? 'absolute top-1/2 right-4 z-10 -translate-y-1/2'
-                : 'absolute top-2 right-2 z-10'
+                : low
+                  ? 'absolute bottom-1 left-3 z-10'
+                  : 'absolute top-2 right-2 z-10'
             }
           >
             <Discard count={view.discarded ?? 0} wide={wide} />
           </div>
           <section
             aria-label={t('durak.table')}
-            className={`absolute ${wide ? 'inset-y-3 right-24 left-44' : 'inset-x-2 top-14 bottom-2'}`}
+            className={`absolute ${wide ? 'inset-y-3 right-24 left-44' : low ? 'inset-y-1 right-2 left-[6.75rem]' : 'inset-x-2 top-14 bottom-2'}`}
             style={{
               ['--card-w' as string]: boutCard(
-                wide,
+                wide ? 'wide' : low ? 'low' : 'phone',
                 Math.max(view.table.length, ghost?.pairs.length ?? 0),
               ),
             }}
@@ -409,16 +431,28 @@ export default function DurakBoard({
               ) : null}
               <p
                 data-reaction-avoid=""
-                className="line-clamp-3 min-w-0 flex-1 rounded-lg bg-ivory-100 px-3 py-1.5 text-sm text-ink shadow"
+                className={`line-clamp-3 min-w-0 flex-1 rounded-xl border px-3 py-1.5 text-sm leading-snug font-medium ${
+                  myTurn
+                    ? 'border-gold/70 bg-black/55 text-gold-light'
+                    : 'border-white/10 bg-black/35 text-white/85'
+                }`}
                 aria-live="polite"
               >
                 {status}
               </p>
+              {!wide && !sideways && secondsLeft !== null ? (
+                <span
+                  aria-hidden="true"
+                  className={`shrink-0 text-lg font-extrabold tabular-nums ${secondsLeft <= 10 ? 'text-[#ff7a6a]' : myTurn ? 'text-gold-light' : 'text-white/70'}`}
+                >
+                  {t('poker.turn.seconds', { count: secondsLeft })}
+                </span>
+              ) : null}
             </div>
           )}
           <div
             data-reaction-avoid=""
-            className="flex flex-col gap-2 lg:flex-row lg:items-end lg:gap-6"
+            className={`flex gap-2 lg:flex-row lg:items-end lg:gap-6 ${sideways ? 'flex-row items-end' : 'flex-col'}`}
           >
             <DurakHand
               cards={sortHand(view.hand, view.trump)}
@@ -428,14 +462,16 @@ export default function DurakBoard({
               pending={pending}
               finished={finished}
               card={handCard}
-              strip={wide ? 44 : 40}
+              strip={wide ? 44 : 38}
               label={t('durak.yourHand')}
               cardLabel={cardLabel}
               listRef={handList}
             />
             {finished ? null : (
               // The row keeps its height while playing so the hand never jumps.
-              <div className="min-h-12 lg:min-h-14 lg:w-56 lg:shrink-0">
+              <div
+                className={`min-h-12 lg:min-h-14 lg:w-56 lg:shrink-0 ${sideways ? 'w-40 shrink-0' : ''}`}
+              >
                 {action ? (
                   <Button
                     ref={actionButton}
