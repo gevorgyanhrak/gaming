@@ -66,6 +66,17 @@ body {
   --bg2: #1c0c04;
   --accent: #e8841c;
 }
+#app[data-theme='halloween'] {
+  --bg1: #4a1a7a;
+  --bg2: #0e0418;
+  --frame: #ffb04a;
+  --accent: #ff7a1d;
+}
+#app[data-theme='zeus'] {
+  --bg1: #2a5ac0;
+  --bg2: #060e30;
+  --accent: #6ab8ff;
+}
 
 #stage {
   position: absolute;
@@ -115,6 +126,18 @@ body {
   color: var(--frame);
   letter-spacing: 0.2em;
   text-transform: uppercase;
+}
+
+/* Free games: the board glows and the line count becomes the game count. */
+#stage.free #board {
+  box-shadow:
+    0 0 0 3px rgb(0 0 0 / 0.6),
+    0 0 70px 14px var(--accent);
+}
+#stage.free #lines-label {
+  font-size: 22px;
+  font-weight: 900;
+  color: #fff;
 }
 
 /* Mini reels (Egypt): three multipliers beside the title. */

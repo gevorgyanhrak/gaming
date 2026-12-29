@@ -17,13 +17,16 @@ use RuntimeException;
  *   `expanding` — a wild anywhere on reels 2–4 makes that whole reel wild for every line (it pays nothing itself);
  *   `line_wild` — the first reel's symbol sets the line and a wild on the line counts as it (never pays itself);
  * - the scatter pays anywhere, by its count, times the total bet; a second scatter (`scatter2`) pays only when the first doesn't;
- * - mini reels (`mini`): three reels of that many multipliers spin beside the game; three alike multiply the whole win.
+ * - mini reels (`mini`): three reels of that many multipliers spin beside the game; three alike multiply the whole win;
+ * - free games (`free`): scatters award them by count, played on the same reels as part of the same round; scatters in
+ *   them award more, and the wild may work differently there (`free.wild_mode`).
  *
- * Rounds: {grid: symbol names [reel][row], lineWins, scatterWin, expanded: reels, mini: multipliers, totalWin} (amounts in total bets).
+ * Rounds: {grid: symbol names [reel][row], lineWins, scatterWin, expanded: reels, mini: multipliers, totalWin,
+ * freeGames: won by this screen, free?: {spins: the same shape each, totalWin}} (amounts in total bets).
  */
 final class AgtSlot implements CreditedHouseSlot, HasClientLayout
 {
-    /** @var array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, scatter2?: int, scatter2_pay?: list<float>, mini?: list<int>, rtp: float, reels: list<list<int>>} */
+    /** @var array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, scatter2?: int, scatter2_pay?: list<float>, mini?: list<int>, free?: array{awards: list<int>, wild_mode?: string}, rtp: float, reels: list<list<int>>} */
     private readonly array $game;
 
     /**
@@ -38,7 +41,7 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
         if (! is_array($data)) {
             throw new RuntimeException("No AGT slot data for [{$slug}].");
         }
-        /** @var array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, scatter2?: int, scatter2_pay?: list<float>, mini?: list<int>, rtp: float, reels: list<list<int>>} $data */
+        /** @var array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, scatter2?: int, scatter2_pay?: list<float>, mini?: list<int>, free?: array{awards: list<int>, wild_mode?: string}, rtp: float, reels: list<list<int>>} $data */
         $this->game = $data;
     }
 
@@ -53,7 +56,7 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
     }
 
     /**
-     * @return array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, scatter2?: int, scatter2_pay?: list<float>, mini?: list<int>, rtp: float, reels: list<list<int>>}
+     * @return array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, scatter2?: int, scatter2_pay?: list<float>, mini?: list<int>, free?: array{awards: list<int>, wild_mode?: string}, rtp: float, reels: list<list<int>>}
      */
     public function data(): array
     {
@@ -81,6 +84,7 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
             'scatter2' => isset($g['scatter2']) ? $g['symbols'][$g['scatter2']] : null,
             'scatter2_pay' => $g['scatter2_pay'] ?? [],
             'mini' => $g['mini'] ?? null,
+            'free' => isset($g['free']) ? ['awards' => $g['free']['awards'], 'wild_only' => isset($g['free']['wild_mode']) && $g['wild_mode'] === 'none'] : null,
             'wild' => $g['wild'] === null ? null : $g['symbols'][$g['wild']],
             'wild_mode' => $g['wild_mode'],
             'fill' => ($g['fill'] ?? null) === null ? null : [
@@ -90,27 +94,29 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
         ];
     }
 
-    /** Every line at the top pay plus the top scatter pay, in total bets (an upper bound). */
+    /** Every line at the top pay plus the top scatter pay, in total bets; free games add up game by game: a wide cap. */
     public function maxWin(): int
     {
+        if (isset($this->game['free'])) {
+            return 100_000;
+        }
         $line = max(array_map(fn (array $pays) => $pays === [] ? 0 : max($pays), $this->game['line_pay']));
         $scatter = max([0, ...$this->game['scatter_pay'], ...($this->game['scatter2_pay'] ?? [])]);
         $mini = max($this->game['mini'] ?? [1]);
 
-        $fill = ($this->game['fill'] ?? null) === null ? 1 : ($this->game['fill']['from'] === 'left' ? 5 : 4);
+        $fill = match ($this->game['fill']['from'] ?? null) {
+            null => 1,
+            'left' => 5,
+            'all' => 2,
+            default => 4,
+        };
 
         return (int) ceil(($line * $fill + $scatter) * $mini);
     }
 
     public function play(Closure $random): array
     {
-        $grid = [];
-        foreach ($this->game['reels'] as $reel => $strip) {
-            $stop = $random(count($strip));
-            for ($row = 0; $row < $this->game['rows']; $row++) {
-                $grid[$reel][$row] = $strip[($stop + $row) % count($strip)];
-            }
-        }
+        $grid = $this->deal($random);
         $mini = [];
         if (isset($this->game['mini'])) {
             for ($i = 0; $i < 3; $i++) {
@@ -119,7 +125,37 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
         }
         $round = $this->evaluate($grid, $mini);
 
+        if ($round['freeGames'] > 0) {
+            $spins = [];
+            for ($left = $round['freeGames']; $left > 0; $left--) {
+                $spin = $this->evaluate($this->deal($random), [], true);
+                $left += $spin['freeGames'];
+                $spins[] = $spin;
+            }
+            $round['free'] = ['spins' => $spins, 'totalWin' => (float) array_sum(array_column($spins, 'totalWin'))];
+            $round['totalWin'] += $round['free']['totalWin'];
+        }
+
         return ['round' => $round, 'total_win' => $round['totalWin']];
+    }
+
+    /**
+     * Stops every reel at random: the visible symbol ids [reel][row].
+     *
+     * @param  Closure(int): int  $random
+     * @return array<int, array<int, int>>
+     */
+    private function deal(Closure $random): array
+    {
+        $grid = [];
+        foreach ($this->game['reels'] as $reel => $strip) {
+            $stop = $random(count($strip));
+            for ($row = 0; $row < $this->game['rows']; $row++) {
+                $grid[$reel][$row] = $strip[($stop + $row) % count($strip)];
+            }
+        }
+
+        return $grid;
     }
 
     /**
@@ -127,10 +163,11 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
      *
      * @param  array<int, array<int, int>>  $grid  symbol ids [reel][row]
      * @param  list<int>  $mini  what the three mini reels show
-     * @return array{grid: list<list<string>>, lineWins: list<array<string, mixed>>, scatterWin: array<string, mixed>|null, expanded: list<int>, multiplier: int, mini: list<int>, totalWin: float}
+     * @return array{grid: list<list<string>>, lineWins: list<array<string, mixed>>, scatterWin: array<string, mixed>|null, expanded: list<int>, multiplier: int, mini: list<int>, freeGames: int, totalWin: float}
      */
-    public function evaluate(array $grid, array $mini = []): array
+    public function evaluate(array $grid, array $mini = [], bool $freeGame = false): array
     {
+        $wildMode = $freeGame ? ($this->game['free']['wild_mode'] ?? null) : null;
         $expanded = $this->expandedReels($grid);
         $times = $this->miniMultiplier($mini);
         $multiplier = $this->fillMultiplier($grid) * $times;
@@ -141,7 +178,7 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
             foreach ($rows as $reel => $row) {
                 $symbols[] = $grid[$reel][$row];
             }
-            $win = $this->line($symbols, $expanded);
+            $win = $this->line($symbols, $expanded, $wildMode);
             if ($win !== null) {
                 $positions = [];
                 for ($reel = 0; $reel < $win['count']; $reel++) {
@@ -167,6 +204,7 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
             'expanded' => $expanded,
             'multiplier' => $multiplier,
             'mini' => $mini,
+            'freeGames' => $this->freeGames($grid),
             'totalWin' => (float) (array_sum(array_column($lineWins, 'amount')) + ($scatterWin['amount'] ?? 0)),
         ];
     }
@@ -195,6 +233,19 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
     }
 
     /**
+     * Free games won by the screen's scatters.
+     *
+     * @param  array<int, array<int, int>>  $grid
+     */
+    private function freeGames(array $grid): int
+    {
+        $awards = $this->game['free']['awards'] ?? [];
+        $count = count(array_keys(array_merge(...$grid), $this->game['scatter'], true));
+
+        return $awards === [] || $count === 0 ? 0 : $awards[min($count, count($awards)) - 1];
+    }
+
+    /**
      * Three alike on the mini reels give their multiplier, anything else ×1.
      *
      * @param  list<int>  $mini
@@ -207,7 +258,8 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
     /**
      * The fill multiplier (Slotopol's FillMult) on every line win: whole reels of one listed symbol. From the left
      * (Cherry Hot): 3, 4 or 5 full reels from reel 1 give ×3, ×4, ×5. Around the centre (Valentine's Day): the middle
-     * reel full, then the full reels next to it on both sides; 3, 4 or 5 in a row give ×2, ×3, ×4. Otherwise ×1.
+     * reel full, then the full reels next to it on both sides; 3, 4 or 5 in a row give ×2, ×3, ×4. All of it
+     * (Double Ice): the whole screen of one symbol gives ×2. Otherwise ×1.
      *
      * @param  array<int, array<int, int>>  $grid
      */
@@ -218,6 +270,11 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
             return 1;
         }
         $full = fn (int $reel, int $symbol): bool => array_filter($grid[$reel], fn (int $s) => $s !== $symbol) === [];
+        if ($fill['from'] === 'all') {
+            $screen = array_unique(array_merge(...$grid));
+
+            return count($screen) === 1 && in_array($grid[0][0], $fill['symbols'], true) ? 2 : 1;
+        }
         if ($fill['from'] === 'left') {
             $symbol = $grid[0][0];
             if (! in_array($symbol, $fill['symbols'], true)) {
@@ -273,14 +330,16 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
      *
      * @param  list<int>  $symbols
      * @param  list<int>  $expanded
+     * @param  string|null  $wildMode  instead of the game's own (free games)
      * @return array{symbol: int, count: int, pay: float}|null
      */
-    public function line(array $symbols, array $expanded = []): ?array
+    public function line(array $symbols, array $expanded = [], ?string $wildMode = null): ?array
     {
+        $wildMode ??= $this->game['wild_mode'];
         $reels = count($symbols);
         $wild = $this->game['wild'];
 
-        if ($this->game['wild_mode'] === 'substitute') {
+        if ($wildMode === 'substitute') {
             $numw = 0;
             $syml = null;
             $numl = $reels;
@@ -307,7 +366,7 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
 
         $syml = $symbols[0];
         $numl = $reels;
-        $lineWild = $this->game['wild_mode'] === 'line_wild';
+        $lineWild = $wildMode === 'line_wild';
         for ($x = 1; $x < $reels; $x++) {
             if (in_array($x, $expanded, true) || ($lineWild && $symbols[$x] === $wild)) {
                 continue;

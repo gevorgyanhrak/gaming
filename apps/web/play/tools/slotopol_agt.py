@@ -41,12 +41,21 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
     if m:
         consts.update(zip(m.group(1).split(', '), m.group(2).split(', ')))
 
-    pay_block = re.search(r'var LinePay = \[sn\]\[\d\]float64\{(.*?)\n\}', rule, re.S).group(1)
+    sx = int(re.search(r'SX: +(\d+)', link).group(1))
+    sy = int(re.search(r'SY: +(\d+)', link).group(1))
+    lnum = lnum or int(re.search(r'LNum: (\d+)', link).group(1))
+
     symbols, line_pay = [], []
+    # Three-reel games: one pay per symbol, for the whole line.
+    whole = re.search(r'var LinePay = \[sn\]float64\{(.*?)\n\}', rule, re.S)
+    for pay, name in re.findall(r'(\d+),\s*//\s*\d+\s+([^\n(]+)', whole.group(1)) if whole else []:
+        symbols.append(name.strip())
+        line_pay.append([0] * (sx - 1) + [int(pay)] if int(pay) else [])
+    pay_block = '' if whole else re.search(r'var LinePay = \[sn\]\[\d\]float64\{(.*?)\n\}', rule, re.S).group(1)
     for row, name in re.findall(r'\{([^}]*)\},\s*//\s*\d+\s+([^\n(]+)', pay_block):
         symbols.append(name.strip())
         nums = [float(x) for x in row.split(',') if x.strip()]
-        line_pay.append([int(x) if x == int(x) else x for x in nums] + [0] * (5 - len(nums)) if nums else [])
+        line_pay.append([int(x) if x == int(x) else x for x in nums] + [0] * (sx - len(nums)) if nums else [])
     def scatter_pays(name: str) -> list[float]:
         table = re.search(rf'var {name} = \[\d\]float64\{{([^}}]*)\}}', rule)
         return [float(x) for x in table.group(1).split(',')] if table else []
@@ -54,6 +63,26 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
     # Two scatters (Shining Stars): the second pays only when the first doesn't.
     two = 'scat2' in consts
     scat, scat_pay = ('scat1', scatter_pays('ScatPay1')) if two else ('scat', scatter_pays('ScatPay'))
+
+    # Free games: `free.awards` = games won by scatter count. Scatters pay times the total bet, also
+    # in Ice Ice Ice, whose scanner says `g.Bet * 10` without the line count: only 10 × the total bet gives its published
+    # RTP (all 21³ screens: 95.825632 %, against 93.039 % for 10 × a line bet). A rule that looks at FSR has a wild that stands in only during free games.
+    free = None
+    fs = re.search(r'count := g\.SymNum\(scat\); count (?:==|>=) (\d)', rule)
+    if fs and re.search(r'\bFS: ', rule):
+        need = int(fs.group(1))
+        total = re.search(r'const pay, fs = (\d+), (\d+)', rule)
+        inline = re.search(r'Pay: g\.Bet \* (\d+),.*?FS:  (\d+)', rule, re.S)
+        if not total and not inline:
+            raise SystemExit('free games this converter does not know')
+        pay = int((total or inline).group(1))
+        scat_pay = [0.0] * (need - 1) + [float(pay)]
+        free = {
+            'awards': [0] * (need - 1) + [int((total or inline).group(2))],
+            **({'wild_mode': 'substitute'} if 'g.FSR > 0' in rule else {}),
+        }
+    elif re.search(r'\bFS: ', rule):
+        raise SystemExit('free games this converter does not know')
 
     # Mini reels (Egypt): three reels of three symbols beside the game; three alike multiply the whole win.
     mini = [int(x) for x in re.findall(r'case \d+:\s+return (\d+)', rule)] if 'g.Mini[' in rule else None
@@ -77,11 +106,17 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
             'symbols': list(range(int(fm.group(3)) - 1, int(fm.group(4)))),
         }
 
-    lines_name = re.search(r'slot\.(BetLines\w+)', rule).group(1)
-    sx = int(re.search(r'SX: +(\d+)', link).group(1))
-    sy = int(re.search(r'SY: +(\d+)', link).group(1))
-    default_lnum = int(re.search(r'LNum: (\d+)', link).group(1))
-    lnum = lnum or default_lnum
+    # Double Ice: the whole screen of one symbol doubles the line wins.
+    fm = re.search(r'func \(g \*Game\) FillMult\(\).*?var sym = g\.Grid\[0\]\[0\]\s+if sym < (\d+) \{', rule, re.S)
+    if fm and sx == 3:
+        fill = {'from': 'all', 'symbols': list(range(int(fm.group(1)) - 1, len(symbols)))}
+
+    lines_name = re.search(r'slot\.(BetLines\w+)', rule)
+    if lines_name:
+        all_lines = lines_table(lines_name.group(1))
+    else:  # the game's own table
+        own = re.search(r'var BetLines = \[\]slot\.Linex\{(.*?)\n\}', rule, re.S).group(1)
+        all_lines = [[int(n) - 1 for n in row.split(',')] for row in re.findall(r'\{([\d, ]+)\}', own)]
 
     # Reel sets keyed by their exact RTP; take the one closest to 96 % without going over 96.5 %.
     sets = {}
@@ -95,9 +130,9 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
         'title': title,
         'cols': sx,
         'rows': sy,
-        'lines': lines_table(lines_name)[:lnum],
+        'lines': all_lines[:lnum],
         # The whole table: Slotopol's published RTP is computed over it (the tests check the port against that).
-        'lines_all': lines_table(lines_name),
+        'lines_all': all_lines,
         'symbols': symbols,
         'line_pay': line_pay,
         'scatter': int(consts[scat]) - 1 if scat in consts else None,
@@ -107,6 +142,7 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
         'wild_mode': wild_mode,
         'fill': fill,
         **({'mini': mini} if mini else {}),
+        **({'free': free} if free else {}),
         'rtp': rtp,
         'reels': sets[rtp],
     }

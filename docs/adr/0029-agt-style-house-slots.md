@@ -40,5 +40,10 @@
   crystal). Third: Cherry Hot and Valentine's Day (fill multiplier; the proof adds, per fill symbol and each of the
   2^5 full/not-full reel patterns, P × (multiplier − 1) × the lines' pay given the pattern). Fourth: Shining Stars (two scatters; exact
   95.354 % over the line table vs published 95.463, an expanding-wild estimate again) and Egypt (mini reels ×3/×6/×9,
-  mean 42/27, independent of the main reels; equals the published 96.049897 %). Waiting: the 3×3/4×4 games and the
-  free-spin games, AI slot among them (its wild scatter gives 12 free games).
+  mean 42/27, independent of the main reels; equals the published 96.049897 %). Fifth: the small grids —
+  Double Ice (3×3, 27 lines; a full screen of a small fruit doubles line wins), Halloween (3×3), and the first games
+  with free games: Ice Ice Ice (3×3; its seven is wild only in them) and Zeus (4×4). Free games (`free`: awards by
+  scatter count, optional wild rule) are dealt and paid inside the round that won them; the client only plays them back
+  and can skip. Proof: base + K ÷ (1 − K) × a free game (Wald), equal to the published figures. Ice Ice Ice's three stars
+  pay 10 × the total bet: Slotopol's scanner leaves out the line count, but only this gives its published 95.825632 %.
+  Waiting: Merry Christmas and Panda (3×3), Santa (4×4), and the larger free-spin games, AI slot among them.

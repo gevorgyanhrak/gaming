@@ -22,10 +22,12 @@ type Layout = {
   scatter2_pay?: number[]
   /** The multipliers on the three mini reels; three alike multiply the whole win. */
   mini?: number[] | null
+  /** Free games won by scatter count; `wild_only`: the wild stands in for others only during them. */
+  free?: { awards: number[]; wild_only: boolean } | null
   wild: string | null
   wild_mode: 'none' | 'substitute' | 'expanding' | 'line_wild'
   /** Whole reels of one of these symbols multiply every line win (counted from the left, or around the middle). */
-  fill?: { from: 'left' | 'center'; symbols: string[] } | null
+  fill?: { from: 'left' | 'center' | 'all'; symbols: string[] } | null
 }
 type LineWin = { line: number; symbol: string; count: number; amount: number; positions: [number, number][] }
 type Round = {
@@ -35,14 +37,15 @@ type Round = {
   expanded: number[]
   multiplier?: number
   mini?: number[]
+  freeGames?: number
+  free?: { spins: Round[]; totalWin: number }
   totalWin: number
 }
 
 const root = document.getElementById('app')!
 const GAME = root.dataset.game ?? ''
-// Which drawing of the wild and the scatter this game uses (data-wild, data-scatter; see symbols.ts).
-const STYLES: Record<string, string | undefined> = { wild: root.dataset.wild, scatter: root.dataset.scatter }
-const symbolSvg = (name: string, id: string) => drawSymbol(name, id, STYLES[name])
+// A page can ask for another drawing of a symbol: data-<symbol>="<drawing>", e.g. data-wild="joker" (see symbols.ts).
+const symbolSvg = (name: string, id: string) => drawSymbol(name, id, root.dataset[name])
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(`agt.${key}`, options)
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 const LINE_COLOURS = ['#ffe14d', '#ff5c8a', '#4dd2ff', '#7dff6b', '#ff9f43', '#c084fc', '#f87171', '#34d399', '#fbbf24', '#60a5fa']
@@ -55,6 +58,10 @@ let won = 0
 let busy = false
 let autoLeft = 0
 let settling = 0
+/** Free games are being shown; Start then skips to their result (the server has already dealt and paid them). */
+let inFree = false
+let skipFree = false
+let wake: (() => void) | null = null
 
 root.innerHTML = `
   <div id="stage">
@@ -190,6 +197,53 @@ function drawLine(index: number, colour: string) {
   linesSvg.append(poly)
 }
 
+/** Waits, unless the player skips the free games. */
+function pause(ms: number) {
+  if (skipFree) return Promise.resolve()
+  return new Promise<void>((done) => {
+    const timer = setTimeout(done, ms)
+    wake = () => {
+      clearTimeout(timer)
+      done()
+    }
+  })
+}
+
+/** Shows the round's free games one after another, adding up the win; the base screen's win is already shown. */
+async function playFree(round: Round, bet: number) {
+  if (!round.free) return
+  const label = $('#lines-label')
+  let total = round.freeGames ?? 0
+  let sum = round.totalWin - round.free.totalWin
+  won = Math.floor(bet * sum + 1e-9) // what the screen that won the free games paid itself
+  inFree = true
+  skipFree = false
+  say(t('freeWon', { games: total }), true)
+  stage.classList.add('free')
+  render()
+  await pause(still ? 900 : 2200)
+  for (const [index, spin] of round.free.spins.entries()) {
+    if (skipFree) break
+    label.textContent = t('freeCount', { game: index + 1, games: total })
+    say('')
+    clearWins()
+    await roll(spin.grid)
+    if (spin.expanded.length) await expand(spin.expanded)
+    showWins(spin)
+    sum += spin.totalWin
+    won = Math.floor(bet * sum + 1e-9)
+    if (spin.freeGames) {
+      total += spin.freeGames
+      say(t('freeMore', { games: spin.freeGames }), true)
+    }
+    render()
+    await pause(spin.freeGames ? 1500 : spin.totalWin > 0 ? 900 : 250)
+  }
+  inFree = false
+  stage.classList.remove('free')
+  label.textContent = t('lines', { count: layout.lines.length })
+}
+
 /** The expanding wild: the reel turns wild from top to bottom before the wins are counted. */
 async function expand(reels: number[]) {
   for (const reel of reels) {
@@ -227,8 +281,8 @@ function render() {
   $('#auto').classList.toggle('on', autoLeft > 0)
   $<HTMLButtonElement>('#auto').textContent = autoLeft > 0 ? String(autoLeft) : t('auto')
   for (const id of ['#bet-down', '#bet-up', '#max', '#info']) $<HTMLButtonElement>(id).disabled = busy || autoLeft > 0
-  $<HTMLButtonElement>('#start').disabled = busy && autoLeft === 0
-  $<HTMLButtonElement>('#start').textContent = autoLeft > 0 ? t('stop') : t('start')
+  $<HTMLButtonElement>('#start').disabled = busy && autoLeft === 0 && !inFree
+  $<HTMLButtonElement>('#start').textContent = inFree ? t('skip') : autoLeft > 0 ? t('stop') : t('start')
 }
 const say = (text: string, win = false) => {
   message.textContent = text
@@ -259,6 +313,7 @@ async function play() {
     await stopped
     if (dealt.round.expanded.length) await expand(dealt.round.expanded)
     showWins(dealt.round)
+    await playFree(dealt.round, bet)
     won = dealt.win
     if (dealt.win > 0) {
       const times = dealt.round.multiplier ?? 1
@@ -278,6 +333,7 @@ async function play() {
     say(failed.message)
   } finally {
     busy = false
+    inFree = false
     render()
   }
   if (autoLeft > 0) {
@@ -307,12 +363,13 @@ function payTable() {
             : name === layout.scatter2
               ? `<p>${t('scatter2Rule')}</p><ul>${line(layout.scatter2_pay ?? [])}</ul>`
               : name === layout.wild
-              ? `<p>${t(layout.wild_mode === 'expanding' ? 'wildExpanding' : 'wildSubstitute')}</p>${pays.some((p) => p > 0) ? `<ul>${line(pays)}</ul>` : ''}`
+              ? `<p>${t(layout.free?.wild_only ? 'wildFree' : layout.wild_mode === 'expanding' ? 'wildExpanding' : 'wildSubstitute')}</p>${pays.some((p) => p > 0) ? `<ul>${line(pays)}</ul>` : ''}`
               : `<ul>${line(pays)}</ul>`
         return `<div class="pay"><span class="icon">${symbolSvg(name, `p-${name}`)}</span><div>${special}</div></div>`
       })
       .join('')}</div>
-    ${layout.fill ? `<p class="rules">${t(layout.fill.from === 'left' ? 'fillLeft' : 'fillCenter')}</p><div class="fill-icons">${layout.fill.symbols.map((name) => `<span class="icon">${symbolSvg(name, `f-${name}`)}</span>`).join('')}</div>` : ''}
+    ${layout.fill ? `<p class="rules">${t({ left: 'fillLeft', center: 'fillCenter', all: 'fillAll' }[layout.fill.from])}</p><div class="fill-icons">${layout.fill.symbols.map((name) => `<span class="icon">${symbolSvg(name, `f-${name}`)}</span>`).join('')}</div>` : ''}
+    ${layout.free ? `<p class="rules">${layout.free.awards.map((games, i) => (games > 0 ? t('freeRule', { scatters: i + 1, games }) : '')).join(' ')} ${t('freeAgain')}</p>` : ''}
     ${layout.mini ? `<p class="rules">${t('miniRule', { times: layout.mini.map((m) => `×${m}`).join(', ') })}</p>` : ''}
     <p class="rules">${t('rules', { lines: layout.lines.length })}</p>`
   overlay.hidden = false
@@ -324,6 +381,11 @@ function payTable() {
 
 function bindButtons() {
   $('#start').addEventListener('click', () => {
+    if (inFree) {
+      skipFree = true
+      wake?.()
+      return
+    }
     if (autoLeft > 0) {
       autoLeft = 0
       render()

@@ -28,6 +28,8 @@ function agtExactRtp(AgtSlot $slot): float
                         $run++;
                     }
                     $multiplier = $run >= 3 ? $run : 1;
+                } elseif ($g['fill']['from'] === 'all') {
+                    $multiplier = in_array(false, $full, true) ? 1 : 2;
                 } else {
                     $middle = intdiv($cols, 2);
                     $run = 0;
@@ -62,7 +64,21 @@ function agtExactRtp(AgtSlot $slot): float
     $n = count($g['mini'] ?? []);
     $mini = $n === 0 ? 1.0 : ($n ** 3 - $n + array_sum($g['mini'])) / $n ** 3;
 
-    return ($rtp + agtScatterRtp($slot)) * $mini;
+    $rtp = ($rtp + agtScatterRtp($slot)) * $mini;
+    if (! isset($g['free'])) {
+        return $rtp;
+    }
+
+    // Free games: the base game's average award starts a session, and each free game adds K more on average, so a
+    // session is award ÷ (1 − K) games (Wald), each worth a screen under the free games' own wild rule.
+    $won = 0.0;
+    foreach (agtScatterLaw($slot) as $key => $p) {
+        $won += $p * ($g['free']['awards'][(int) explode(':', $key)[0] - 1] ?? 0);
+    }
+    $freeData = ['wild_mode' => $g['free']['wild_mode'] ?? $g['wild_mode']] + $g;
+    unset($freeData['free']);
+
+    return $rtp + $won / (1 - $won) * agtExactRtp(new AgtSlot($g['slug'], $freeData));
 }
 
 /** The visible window of a reel at a stop. */
@@ -163,13 +179,10 @@ function agtLineRtp(AgtSlot $slot, array $states): float
     return $lineRtp;
 }
 
-/** The scatters' expected pay (in total bets): the joint law of both scatters' counts, reel by reel. */
-function agtScatterRtp(AgtSlot $slot): float
+/** The joint law of both scatters' counts on a screen, reel by reel: "first:second" => probability. */
+function agtScatterLaw(AgtSlot $slot): array
 {
     $g = $slot->data();
-    if ($g['scatter'] === null) {
-        return 0.0;
-    }
     $dist = ['0:0' => 1.0];
     foreach ($g['reels'] as $reel => $strip) {
         $next = [];
@@ -185,8 +198,19 @@ function agtScatterRtp(AgtSlot $slot): float
         }
         $dist = $next;
     }
+
+    return $dist;
+}
+
+/** The scatters' expected pay (in total bets). */
+function agtScatterRtp(AgtSlot $slot): float
+{
+    $g = $slot->data();
+    if ($g['scatter'] === null) {
+        return 0.0;
+    }
     $rtp = 0.0;
-    foreach ($dist as $key => $p) {
+    foreach (agtScatterLaw($slot) as $key => $p) {
         [$a, $b] = array_map('intval', explode(':', $key));
         $pay = $g['scatter_pay'][$a - 1] ?? 0;
         // The second scatter pays only when the first doesn't.
@@ -293,4 +317,48 @@ it('multiplies the whole win when the three mini reels match', function () {
         return array_shift($deals);
     });
     expect($played['round']['mini'])->toBe([9, 9, 9])->and($deals)->toBe([]);
+});
+
+it('doubles Double Ice line wins only when the whole screen is one of the small fruits', function () {
+    $ice = new AgtSlot('double-ice'); // seven 0 … lemon 4, blueberry 5, plum 6, orange 7, cherry 8
+    $screen = fn (int $symbol) => array_fill(0, 3, [$symbol, $symbol, $symbol]);
+    $cherries = $ice->evaluate($screen(8));
+    $sevens = $ice->evaluate($screen(0));
+    expect($cherries['multiplier'])->toBe(2)
+        ->and($cherries['totalWin'])->toEqualWithDelta(40.0, 1e-9) // 27 lines × 20 ÷ 27 × 2
+        ->and($sevens['multiplier'])->toBe(1)
+        ->and($sevens['totalWin'])->toEqualWithDelta(600.0, 1e-9);
+    $almost = $screen(8);
+    $almost[2][2] = 7;
+    expect($ice->evaluate($almost)['multiplier'])->toBe(1);
+});
+
+it('plays the free games inside the round: awarded by scatters, extended by more, all paid at once', function () {
+    $zeus = new AgtSlot('zeus'); // four scatters: 40 × the bet and 10 free games
+    $reels = $zeus->data()['reels'];
+    $stops = array_map(fn (array $strip) => (int) array_search(0, $strip, true), $reels);
+    // Scatters on every reel, then again in the first free game: 10 + 10 games; the rest deal stop 0.
+    $deals = [...$stops, ...$stops];
+    $played = $zeus->play(function (int $n) use (&$deals) {
+        return array_shift($deals) ?? 0;
+    });
+    $round = $played['round'];
+    expect($round['freeGames'])->toBe(10)
+        ->and($round['scatterWin']['amount'])->toBe(40.0)
+        ->and($round['free']['spins'])->toHaveCount(20)
+        ->and($round['free']['spins'][0]['freeGames'])->toBe(10)
+        ->and($round['free']['totalWin'])->toBeGreaterThanOrEqual(40.0)
+        ->and($played['total_win'])->toEqualWithDelta($zeus->evaluate(array_map(
+            fn (array $strip, int $stop) => array_map(fn (int $r) => $strip[($stop + $r) % count($strip)], range(0, 3)), $reels, $stops,
+        ))['totalWin'] + $round['free']['totalWin'], 1e-9);
+});
+
+it('lets the Ice Ice Ice seven stand in for others only in free games', function () {
+    $ice = new AgtSlot('ice-ice-ice'); // seven 0, strawberry 1 … cherry 5, star 6 (scatter)
+    $grid = [[5, 1, 5], [4, 0, 4], [3, 1, 3]]; // strawberry, seven, strawberry on the middle line
+    expect($ice->evaluate($grid)['lineWins'])->toBe([])
+        ->and($ice->evaluate($grid, [], true)['lineWins'][0])->toMatchArray(['line' => 0, 'symbol' => 'strawberry', 'count' => 3, 'amount' => 25.0])
+        // A star is never replaced, and three stars give 20 games.
+        ->and($ice->evaluate([[5, 6, 5], [4, 0, 4], [3, 6, 3]], [], true)['lineWins'])->toBe([])
+        ->and($ice->evaluate([[6, 1, 2], [3, 6, 4], [5, 1, 6]])['freeGames'])->toBe(20);
 });

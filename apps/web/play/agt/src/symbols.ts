@@ -273,6 +273,84 @@ const SYMBOLS: Record<string, Draw> = {
   king: letter('K', '#ffd36a', '#c0700a'),
   queen: letter('Q', '#e0a0ff', '#6a1a9a'),
   jack: letter('J', '#9ac8ff', '#1a3a9a'),
+  star: (id) => star(id, '#fff7b0', '#d98a00', '#ffd35a'),
+  // Halloween set.
+  pumpkin: (id) => `
+    <defs><radialGradient id="${id}-p" cx="42%" cy="35%" r="70%"><stop offset="0" stop-color="#ffc05a"/><stop offset="1" stop-color="#d0500a"/></radialGradient>${gloss(id)}</defs>
+    <path d="M48 24 C46 14 52 8 60 8 L62 14 C56 16 56 20 57 25Z" fill="#3f8a2a" stroke="#1d4a12" stroke-width="2"/>
+    <ellipse cx="28" cy="57" rx="20" ry="30" fill="url(#${id}-p)" stroke="#7a2a04" stroke-width="2"/><ellipse cx="72" cy="57" rx="20" ry="30" fill="url(#${id}-p)" stroke="#7a2a04" stroke-width="2"/><ellipse cx="50" cy="56" rx="24" ry="33" fill="url(#${id}-p)" stroke="#7a2a04" stroke-width="2"/>
+    <path d="M24 50 L42 50 L33 36Z M58 50 L76 50 L67 36Z M46 60 L54 60 L50 52Z M20 63 L32 68 L38 64 L46 70 L54 70 L62 64 L68 68 L80 63 C76 82 62 86 50 86 C38 86 24 82 20 63Z" fill="#3a1204"/><path d="M27 48 L39 48 L33 40Z M61 48 L73 48 L67 40Z M26 68 L32 72 L38 68 L46 74 L54 74 L62 68 L68 72 L74 68 C68 80 60 82 50 82 C40 82 32 80 26 68Z" fill="#ffe04a"/>`,
+  witch: (id) => `
+    <defs><linearGradient id="${id}-h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a3ac0"/><stop offset="1" stop-color="#2a0a4a"/></linearGradient></defs>
+    <path d="M26 52 C20 70 20 84 26 92 L38 78 M74 52 C80 70 80 84 74 92 L62 78" fill="#e0701c" stroke="#7a3204" stroke-width="2"/>
+    <path d="M32 46 H68 V60 C68 76 58 88 50 90 C42 88 32 76 32 60Z" fill="#9ad05a" stroke="#3f6a1a" stroke-width="2"/>
+    <path d="M36 54 L46 57 M64 54 L54 57" stroke="#2a3a0a" stroke-width="3" stroke-linecap="round"/><circle cx="42" cy="61" r="3" fill="#1a1010"/><circle cx="58" cy="61" r="3" fill="#1a1010"/>
+    <path d="M50 58 L46 71 L53 70" fill="#7ab03a" stroke="#3f6a1a" stroke-width="1.5"/><path d="M41 77 Q50 84 60 75" fill="none" stroke="#5a1024" stroke-width="3" stroke-linecap="round"/>
+    <path d="M6 46 Q50 62 94 46 Q80 38 68 38 L62 16 L72 6 Q50 4 42 20 L32 38 Q20 38 6 46Z" fill="url(#${id}-h)" stroke="#1a0430" stroke-width="2"/><path d="M33 36 Q50 43 67 36 L69 41 Q50 49 31 41Z" fill="#ff9a1c"/><rect x="45" y="37" width="10" height="9" fill="none" stroke="#ffe04a" stroke-width="2.5"/>`,
+  castle: (id) => `
+    <defs><linearGradient id="${id}-n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a8a"/><stop offset="1" stop-color="#b04a8a"/></linearGradient></defs>
+    <circle cx="50" cy="50" r="44" fill="url(#${id}-n)" stroke="#1a0a3a" stroke-width="2"/><circle cx="68" cy="30" r="14" fill="#fff2b0"/>
+    <path d="M14 76 V50 H18 V54 H22 V50 H26 L22 50 L31 32 L38 50 V58 H42 V34 L52 12 L62 34 V58 H66 V48 L74 32 L82 48 V78 C72 96 28 96 14 76Z" fill="#241a3a" stroke="#0a0618" stroke-width="2" stroke-linejoin="round"/>
+    ${[[48, 38], [28, 54], [71, 52], [48, 54]].map(([x, y]) => `<path d="M${x} ${y! + 9} v-6 q4 -6 8 0 v6z" fill="#ffd34a"/>`).join('')}<path d="M43 90 V76 Q52 64 61 76 V90Z" fill="#7a3a14" stroke="#0a0618" stroke-width="2"/>
+    <path d="M16 26 q5 -6 8 0 q3 -6 8 0 q-5 -1 -8 5 q-3 -6 -8 -5z" fill="#0a0618"/>`,
+  scarecrow: (id) => `
+    <defs><radialGradient id="${id}-s" cx="42%" cy="35%" r="70%"><stop offset="0" stop-color="#f2d49a"/><stop offset="1" stop-color="#b07c34"/></radialGradient></defs>
+    <path d="M50 70 V96 M10 84 H90" stroke="#6a4018" stroke-width="7" stroke-linecap="round"/><path d="M24 74 H76 L84 90 L70 88 L68 96 H32 L30 88 L16 90Z" fill="#3a6ab0" stroke="#142a5a" stroke-width="2"/><path d="M36 78 h12 v12 h-12z" fill="#d4402c" stroke="#ffe0a0" stroke-width="1.5" stroke-dasharray="3 2"/>
+    <circle cx="50" cy="52" r="25" fill="url(#${id}-s)" stroke="#6a4018" stroke-width="2"/>
+    <path d="M36 44 l9 9 m0 -9 l-9 9 M55 44 l9 9 m0 -9 l-9 9" stroke="#2a1406" stroke-width="3.5" stroke-linecap="round"/><path d="M34 63 Q50 74 66 63 M40 62 v7 M47 65 v7 M54 65 v7 M61 62 v7" fill="none" stroke="#2a1406" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M12 38 Q50 22 88 38 Q50 46 12 38Z" fill="#c08a2a" stroke="#5a3a0a" stroke-width="2"/><path d="M28 34 L40 8 Q52 4 60 10 L72 34 Q50 40 28 34Z" fill="#d8a43a" stroke="#5a3a0a" stroke-width="2"/><path d="M30 30 Q50 37 70 30" fill="none" stroke="#b0302c" stroke-width="5"/>`,
+  ghost: (id) => `
+    <defs><linearGradient id="${id}-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#a8bce8"/></linearGradient></defs>
+    <path d="M50 8 C72 8 78 28 78 46 C88 40 94 48 88 56 C84 62 80 62 78 62 V88 L68 80 L59 92 L50 81 L41 92 L32 80 L22 88 V62 C20 62 16 62 12 56 C6 48 12 40 22 46 C22 28 28 8 50 8Z" fill="url(#${id}-w)" stroke="#5a6aa0" stroke-width="2.5" stroke-linejoin="round"/>
+    <ellipse cx="41" cy="36" rx="5" ry="8" fill="#1a1a3a"/><ellipse cx="60" cy="36" rx="5" ry="8" fill="#1a1a3a"/><circle cx="42" cy="33" r="1.8" fill="#fff"/><circle cx="61" cy="33" r="1.8" fill="#fff"/><ellipse cx="50" cy="55" rx="7" ry="10" fill="#1a1a3a"/><path d="M45 59 Q50 53 55 59 L53 64 H47Z" fill="#ff7a8a"/>`,
+  spider: (id) => `
+    <path d="M50 2 V40 M8 8 Q50 26 92 8 M8 8 L50 40 L92 8 M22 20 Q50 34 78 20" fill="none" stroke="#9aa4c8" stroke-width="2"/>
+    <path d="M38 54 C22 40 16 44 8 34 M36 60 C20 54 14 58 4 54 M36 68 C22 70 18 78 8 80 M40 76 C32 84 30 90 22 96 M62 54 C78 40 84 44 92 34 M64 60 C80 54 86 58 96 54 M64 68 C78 70 82 78 92 80 M60 76 C68 84 70 90 78 96" fill="none" stroke="#1a1026" stroke-width="4" stroke-linecap="round"/>
+    ${ball(`${id}-b`, 50, 68, 20, '#7a4ab0', '#140a24')}${ball(`${id}-h`, 50, 46, 12, '#6a3aa0', '#140a24')}
+    <circle cx="45" cy="44" r="3.4" fill="#ff3a2c"/><circle cx="55" cy="44" r="3.4" fill="#ff3a2c"/><circle cx="46" cy="43" r="1" fill="#fff"/><circle cx="56" cy="43" r="1" fill="#fff"/><path d="M44 60 H56 L47 70 L56 80 H44 L53 70Z" fill="#ff5a2c"/>`,
+  skeleton: (id) => `
+    <defs><radialGradient id="${id}-k" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b8ac8a"/></radialGradient></defs>
+    <path d="M14 78 L86 92 M86 78 L14 92" stroke="#5a5038" stroke-width="11" stroke-linecap="round"/><path d="M14 78 L86 92 M86 78 L14 92" stroke="#f4f0e0" stroke-width="7" stroke-linecap="round"/>
+    <path d="M50 6 C76 6 86 24 84 42 C83 54 74 58 72 62 V76 C64 82 36 82 28 76 V62 C26 58 17 54 16 42 C14 24 24 6 50 6Z" fill="url(#${id}-k)" stroke="#5a5038" stroke-width="2.5"/>
+    <circle cx="35" cy="42" r="10" fill="#1a1010"/><circle cx="65" cy="42" r="10" fill="#1a1010"/><circle cx="36" cy="43" r="3" fill="#ff5a2c"/><circle cx="66" cy="43" r="3" fill="#ff5a2c"/><path d="M50 50 L45 60 H55Z" fill="#1a1010"/><path d="M34 68 H66 M40 63 V76 M47 63 V78 M53 63 V78 M60 63 V76" stroke="#1a1010" stroke-width="2.5"/>`,
+  candles: (id) => `
+    <defs><radialGradient id="${id}-f" cx="50%" cy="70%" r="65%"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#ffd34a"/><stop offset="1" stop-color="#ff6a1c"/></radialGradient><linearGradient id="${id}-c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff4d8"/><stop offset="1" stop-color="#d0a870"/></linearGradient></defs>
+    ${[[14, 52, 20], [40, 34, 20], [66, 58, 20]].map(([x, y, w]) => `<path d="M${x! + 10} ${y! - 28} q11 15 0 24 q-11 -9 0 -24z" fill="url(#${id}-f)"/><path d="M${x} ${y} q10 -6 ${w} 0 V88 H${x}Z" fill="url(#${id}-c)" stroke="#8a6430" stroke-width="2"/><path d="M${x! + 10} ${y! + 1} v-7" stroke="#2a1a10" stroke-width="2"/><path d="M${x! + 4} ${y} v11 M${x! + 14} ${y} v17" stroke="#fffbea" stroke-width="4" stroke-linecap="round"/>`).join('')}
+    <path d="M8 86 H92 L84 96 H16Z" fill="#5a3a8a" stroke="#2a1450" stroke-width="2"/>`,
+  // Zeus set.
+  armor: (id) => `
+    ${gold(id)}
+    <path d="M26 12 C34 20 40 22 50 22 C60 22 66 20 74 12 L88 28 L78 42 C76 58 80 70 76 78 C62 86 38 86 24 78 C20 70 24 58 22 42 L12 28Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M50 26 V80 M26 40 Q38 56 50 44 Q62 56 74 40 M34 60 H66 M34 70 H66" fill="none" stroke="#7a4a02" stroke-width="2.5"/><path d="M24 78 L22 94 M36 82 V97 M50 84 V98 M64 82 V97 M76 78 L78 94" stroke="#a02a1c" stroke-width="9"/><circle cx="50" cy="30" r="5" fill="#2a6ad0" stroke="#5a3002" stroke-width="1.5"/>`,
+  boots: (id) => `
+    ${gold(id)}
+    <path d="M36 10 H60 L58 52 C60 62 84 66 88 78 V86 H30 L34 60Z" fill="#b8642c" stroke="#5a2a0a" stroke-width="2.5" stroke-linejoin="round"/><path d="M28 86 H90 V93 H28Z" fill="#5a2a0a"/>
+    <path d="M36 20 H60 M36 32 H59 M35 44 H58 M35 56 L62 60" stroke="url(#${id}-gold)" stroke-width="5"/>
+    <path d="M36 52 C20 50 8 38 6 22 C16 28 20 28 26 28 C24 32 26 36 34 38 C30 42 32 46 38 48Z" fill="#fff" stroke="#7a8ab0" stroke-width="2" stroke-linejoin="round"/><path d="M14 30 Q22 42 34 44" fill="none" stroke="#7a8ab0" stroke-width="1.5"/>`,
+  crown: (id) => `
+    ${gold(id)}
+    <path d="M12 74 L8 28 L30 50 L50 14 L70 50 L92 28 L88 74Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2.5" stroke-linejoin="round"/><rect x="11" y="72" width="78" height="14" rx="4" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2.5"/>
+    <circle cx="8" cy="26" r="6" fill="#e0342c" stroke="#5a3002" stroke-width="1.5"/><circle cx="50" cy="12" r="7" fill="#2a8ae0" stroke="#5a3002" stroke-width="1.5"/><circle cx="92" cy="26" r="6" fill="#e0342c" stroke="#5a3002" stroke-width="1.5"/>
+    <path d="M50 46 l9 12 -9 12 -9 -12z" fill="#e0342c" stroke="#5a3002" stroke-width="1.5"/><circle cx="28" cy="79" r="3.5" fill="#2ab05a"/><circle cx="50" cy="79" r="3.5" fill="#2a8ae0"/><circle cx="72" cy="79" r="3.5" fill="#2ab05a"/>`,
+  staff: (id) => `
+    ${gold(id)}
+    <path d="M50 18 V96" stroke="#5a3002" stroke-width="9" stroke-linecap="round"/><path d="M50 18 V96" stroke="url(#${id}-gold)" stroke-width="6" stroke-linecap="round"/>
+    <path d="M50 28 C30 12 14 18 6 26 C18 26 20 30 24 34 C30 32 32 36 34 40 C40 36 46 38 50 38 C54 38 60 36 66 40 C68 36 70 32 76 34 C80 30 82 26 94 26 C86 18 70 12 50 28Z" fill="#fff" stroke="#7a8ab0" stroke-width="2"/>
+    <path d="M50 88 C32 82 32 72 50 68 C68 64 68 54 50 50 C38 46 36 42 40 38 M50 88 C68 82 68 72 50 68 C32 64 32 54 50 50 C62 46 64 42 60 38" fill="none" stroke="#0a4a24" stroke-width="7" stroke-linecap="round"/><path d="M50 88 C32 82 32 72 50 68 C68 64 68 54 50 50 C38 46 36 42 40 38 M50 88 C68 82 68 72 50 68 C32 64 32 54 50 50 C62 46 64 42 60 38" fill="none" stroke="#3ac06a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="50" cy="14" r="9" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2"/>`,
+  pantheon: (id) => `
+    <defs><linearGradient id="${id}-m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b0bcd8"/></linearGradient></defs>
+    <path d="M50 12 L94 36 V42 H6 V36Z" fill="url(#${id}-m)" stroke="#4a5a80" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 20 L74 34 H26Z" fill="#4a7ac0"/><circle cx="50" cy="29" r="4" fill="#ffd35a"/>
+    ${[14, 31, 48, 65].map((x) => `<rect x="${x + 1}" y="46" width="12" height="32" fill="url(#${id}-m)" stroke="#4a5a80" stroke-width="2"/><path d="M${x + 5} 49 V75 M${x + 9} 49 V75" stroke="#8a9ac0" stroke-width="1.5"/>`).join('')}
+    <path d="M10 42 H90 V47 H10Z M8 78 H92 V84 H8Z M3 84 H97 V92 H3Z" fill="url(#${id}-m)" stroke="#4a5a80" stroke-width="2"/>`,
+  shield: (id) => `
+    ${gold(id)}
+    <circle cx="50" cy="50" r="43" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2.5"/><circle cx="50" cy="50" r="33" fill="#a02a1c" stroke="#5a3002" stroke-width="2"/>
+    ${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<circle cx="50" cy="12" r="2.6" fill="#7a4a02" transform="rotate(${a} 50 50)"/><path d="M50 21 L55 36 H45Z" fill="url(#${id}-gold)" transform="rotate(${a} 50 50)"/>`).join('')}<circle cx="50" cy="50" r="13" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2"/><circle cx="46" cy="45" r="4" fill="#fff" opacity=".7"/>`,
+  glove: (id) => `
+    ${gold(id)}
+    <path d="M32 56 V26 q4 -7 9 0 V18 q5 -8 10 0 V22 q5 -8 10 0 V32 q5 -6 9 1 V60 L66 70 H36 L18 52 q0 -9 9 -6Z" fill="#b8642c" stroke="#5a2a0a" stroke-width="2.5" stroke-linejoin="round"/><path d="M41 28 V46 M51 24 V46 M61 32 V48" stroke="#5a2a0a" stroke-width="2"/>
+    <path d="M32 66 H70 L78 94 H24Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2.5" stroke-linejoin="round"/><path d="M31 74 H71 M28 86 H75" stroke="#7a4a02" stroke-width="2"/><circle cx="51" cy="80" r="4.5" fill="#2a6ad0" stroke="#5a3002" stroke-width="1.5"/>`,
   bar: (id) => `
     <defs><linearGradient id="${id}-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient></defs>
     <rect x="12" y="32" width="76" height="36" rx="6" fill="url(#${id}-b)" stroke="#ffd35a" stroke-width="4"/>
@@ -287,7 +365,7 @@ const SYMBOLS: Record<string, Draw> = {
     <text x="50" y="62" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="30" fill="url(#${id}-w)" stroke="#4a0414" stroke-width="1.5">WILD</text>`,
 }
 
-/** Other drawings of the wild and the scatter, chosen per game page (data-wild, data-scatter). */
+/** Other drawings of a symbol, chosen per game page (data-<symbol>="<drawing>"). */
 const STYLES: Record<string, Draw> = {
   joker: (id) => `
     <defs><linearGradient id="${id}-j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset="1" stop-color="#c48a02"/></linearGradient></defs>
@@ -320,6 +398,23 @@ const STYLES: Record<string, Draw> = {
     <path d="M50 24 L88 72 H12Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2" stroke-linejoin="round"/><path d="M50 24 L88 72 H58Z" fill="#6a3c04" opacity=".55"/>
     <path d="M38 40 H60 M29 51 H70 M20 62 H80" stroke="#6a3c04" stroke-width="1.5" opacity=".6"/>
     <path d="M14 72 H86 Q76 90 50 94 Q24 90 14 72Z" fill="#c88a3a"/>`,
+  zeus: (id) => `
+    ${gold(id)}<defs><linearGradient id="${id}-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#a8b8e0"/></linearGradient></defs>
+    <path d="M50 6 C22 6 16 28 20 46 C16 62 26 84 50 92 C74 84 84 62 80 46 C84 28 78 6 50 6Z" fill="url(#${id}-b)" stroke="#4a5a90" stroke-width="2.5"/>
+    <path d="M32 32 C34 24 66 24 68 32 V50 C68 60 60 66 50 66 C40 66 32 60 32 50Z" fill="#f0c090" stroke="#8a5a2a" stroke-width="1.5"/><path d="M34 38 L46 41 M66 38 L54 41" stroke="#8a9ac8" stroke-width="5" stroke-linecap="round"/><circle cx="41" cy="45" r="2.8" fill="#1a4ab0"/><circle cx="59" cy="45" r="2.8" fill="#1a4ab0"/><path d="M50 44 L46 54 H54Z" fill="#d09a60"/>
+    <path d="M34 58 Q42 52 50 58 Q58 52 66 58 Q60 64 50 62 Q40 64 34 58Z" fill="#fff" stroke="#8a9ac8" stroke-width="1.5"/><path d="M22 28 L26 18 L36 24 L50 12 L64 24 L74 18 L78 28 Q50 20 22 28Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2"/>
+    <rect x="12" y="75" width="76" height="21" rx="7" fill="#12307a" stroke="url(#${id}-gold)" stroke-width="3"/><text x="50" y="92" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="17" fill="#ffe27a">WILD</text>`,
+  bolt: (id) => `
+    ${gold(id)}<defs><radialGradient id="${id}-s" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#8ac8ff"/><stop offset="1" stop-color="#1a2a8a"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="44" fill="url(#${id}-s)" stroke="url(#${id}-gold)" stroke-width="5"/><path d="M16 62 q4 -14 18 -10 q8 -12 20 -2 q14 -6 18 6 q12 2 10 12 q-32 14 -66 -6z" fill="#dfeaff" opacity=".55"/>
+    <path d="M60 8 L28 54 H46 L36 92 L74 40 H54Z" fill="#fff07a" stroke="#c46a00" stroke-width="3" stroke-linejoin="round"/>`,
+  greek: (id) => `
+    ${gold(id)}
+    <path d="M50 8 C24 8 18 32 22 54 C24 72 18 84 26 92 H74 C82 84 76 72 78 54 C82 32 76 8 50 8Z" fill="#a8541c" stroke="#5a2404" stroke-width="2.5"/>
+    <path d="M42 66 H58 V78 L76 92 H24 L42 78Z" fill="#f2c8a0" stroke="#a0683a" stroke-width="1.5"/><path d="M24 92 L42 80 Q50 88 58 80 L76 92Z" fill="#fff" stroke="#8a9ac0" stroke-width="1.5"/>
+    <path d="M32 34 C34 24 66 24 68 34 V50 C68 64 58 72 50 72 C42 72 32 64 32 50Z" fill="#ffdcb8" stroke="#a0683a" stroke-width="1.5"/><path d="M31 40 C34 26 48 26 50 22 C54 28 66 28 69 40 C74 22 62 14 50 14 C38 14 26 22 31 40Z" fill="#a8541c"/>
+    <path d="M37 44 q5 -5 9 0 q-4 4 -9 0z M54 44 q5 -5 9 0 q-4 4 -9 0z" fill="#fff" stroke="#3a1a0a" stroke-width="1.8"/><circle cx="42" cy="44" r="1.9" fill="#1a7a4a"/><circle cx="58" cy="44" r="1.9" fill="#1a7a4a"/><path d="M50 48 L48 55 H52" fill="none" stroke="#c08a5a" stroke-width="1.8"/><path d="M44 61 Q50 58 56 61 Q50 67 44 61Z" fill="#d4304a"/>
+    ${[-60, -36, -12, 12, 36, 60].map((a) => `<path d="M50 9 q7 5 0 13 q-7 -8 0 -13z" fill="#4ab04a" stroke="#1d5e1c" stroke-width="1" transform="rotate(${a} 50 48)"/>`).join('')}`,
 }
 
 /** The picture for a symbol (an unknown one: its name on a tile, so a new game never shows a blank). */
