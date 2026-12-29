@@ -425,9 +425,9 @@ const SYMBOLS: Record<string, Draw> = {
     <path d="M28 34 H72 C86 50 82 78 68 86 H32 C18 78 14 50 28 34Z" fill="#fff" stroke="#123a8a" stroke-width="2.5"/><path d="M28 34 Q50 14 72 34Z" fill="#dfe9ff" stroke="#123a8a" stroke-width="2.5"/><circle cx="50" cy="20" r="5" fill="#2a5ad0" stroke="#123a8a" stroke-width="1.5"/><path d="M32 86 H68 V92 H32Z" fill="#2a5ad0" stroke="#123a8a" stroke-width="1.5"/>
     <path d="M22 44 Q50 52 78 44" fill="none" stroke="#2a5ad0" stroke-width="3"/>${[0, 72, 144, 216, 288].map((a) => `<path d="M50 65 q-7 -9 0 -14 q7 5 0 14z" fill="#2a5ad0" transform="rotate(${a} 50 65)"/>`).join('')}<circle cx="50" cy="65" r="3.5" fill="#ffd35a"/>`,
   flower: (id) => `
-    <defs><linearGradient id="${id}-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8ac0"/><stop offset="1" stop-color="#fff0f6"/></linearGradient></defs>
+    <defs><linearGradient id="${id}-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8ac0"/><stop offset="1" stop-color="#fff0f6"/></linearGradient></defs><g transform="translate(10.5 10) scale(.79)">
     <path d="M4 74 Q50 56 96 74 Q50 98 4 74Z" fill="#2a9a4a" stroke="#0a4a1c" stroke-width="2"/>
-    ${[-78, 78, -56, 56, -34, 34, -14, 14, 0].map((a) => `<path d="M50 80 C36 60 38 34 50 ${a === 0 ? 14 : 18} C62 34 64 60 50 80Z" fill="url(#${id}-l)" stroke="#b02a6a" stroke-width="2" transform="rotate(${a} 50 80)"/>`).join('')}<ellipse cx="50" cy="78" rx="11" ry="6" fill="#ffd35a" stroke="#a86a05" stroke-width="1.5"/>`,
+    ${[-78, 78, -56, 56, -34, 34, -14, 14, 0].map((a) => `<path d="M50 80 C36 60 38 34 50 ${a === 0 ? 14 : 18} C62 34 64 60 50 80Z" fill="url(#${id}-l)" stroke="#b02a6a" stroke-width="2" transform="rotate(${a} 50 80)"/>`).join('')}<ellipse cx="50" cy="78" rx="11" ry="6" fill="#ffd35a" stroke="#a86a05" stroke-width="1.5"/></g>`,
   button: (id) => `
     ${gold(id)}
     <circle cx="50" cy="50" r="42" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2.5"/><circle cx="50" cy="50" r="33" fill="none" stroke="#7a4a02" stroke-width="2.5"/><rect x="38" y="38" width="24" height="24" rx="2" fill="#f4f6fc" stroke="#5a3002" stroke-width="2.5"/>

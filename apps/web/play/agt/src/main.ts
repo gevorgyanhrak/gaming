@@ -379,7 +379,7 @@ function payTable() {
       })
       .join('')}</div>
     ${layout.fill ? `<p class="rules">${t({ left: 'fillLeft', center: 'fillCenter', all: 'fillAll' }[layout.fill.from])}</p><div class="fill-icons">${layout.fill.symbols.map((name) => `<span class="icon">${symbolSvg(name, `f-${name}`)}</span>`).join('')}</div>` : ''}
-    ${layout.free ? `<p class="rules">${freeRule()} ${t('freeAgain')}</p>` : ''}
+    ${layout.free ? `<p class="rules">${layout.scatter_pay.some((p) => p > 0) ? freeRule() : ''} ${t('freeAgain')}</p>` : ''}
     ${layout.mini ? `<p class="rules">${t('miniRule', { times: layout.mini.map((m) => `×${m}`).join(', ') })}</p>` : ''}
     <p class="rules">${t('rules', { lines: layout.lines.length })}</p>`
   overlay.hidden = false
