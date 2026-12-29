@@ -49,6 +49,17 @@ const star = (id: string, light: string, dark: string, ring: string) => `
 /** A heart outline (100×100), scaled and moved by the Valentine's symbols. */
 const heart = 'M50 86 C20 64 10 46 18 30 C26 14 44 16 50 30 C56 16 74 14 82 30 C90 46 80 64 50 86Z'
 
+const gold = (id: string) =>
+  `<defs><linearGradient id="${id}-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".5" stop-color="#e8ac1c"/><stop offset="1" stop-color="#8a5202"/></linearGradient></defs>`
+
+/** A card letter in relief on a gold cartouche (Egypt's low symbols). */
+const letter =
+  (text: string, light: string, dark: string): Draw =>
+  (id) => `
+    ${gold(id)}<defs><linearGradient id="${id}-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs>
+    <rect x="16" y="8" width="68" height="78" rx="30" fill="#fbe9c0" stroke="url(#${id}-gold)" stroke-width="6"/><path d="M22 92 H78" stroke="url(#${id}-gold)" stroke-width="7" stroke-linecap="round"/>
+    <text x="50" y="66" text-anchor="middle" font-family="Georgia,serif" font-weight="900" font-size="54" fill="url(#${id}-l)" stroke="#3a1a08" stroke-width="1.8">${text}</text>`
+
 const SYMBOLS: Record<string, Draw> = {
   seven: (id) => `
     <defs><linearGradient id="${id}-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b5b"/><stop offset=".55" stop-color="#d4141c"/><stop offset="1" stop-color="#7d0610"/></linearGradient>${gloss(id)}</defs>
@@ -190,6 +201,78 @@ const SYMBOLS: Record<string, Draw> = {
     <circle cx="50" cy="24" r="5" fill="none" stroke="url(#${id}-m)" stroke-width="3"/>
     <path d="${heart}" transform="translate(12 22) scale(.76)" fill="url(#${id}-m)" stroke="#5a3002" stroke-width="2.6"/>
     <path d="${heart}" transform="translate(24 36) scale(.52)" fill="#c4102a" stroke="#5a3002" stroke-width="3"/>`,
+  // Shining Stars set.
+  scatter1: (id) => star(id, '#fff7b0', '#d98a00', '#ffd35a'),
+  scatter2: (id) => star(id, '#e8f4ff', '#3a6ac8', '#8ac8ff'),
+  grape: (id) => SYMBOLS.grapes!(id),
+  watermelon: (id) => SYMBOLS.melon!(id),
+  avocado: (id) => `
+    <defs><linearGradient id="${id}-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ffb0"/><stop offset="1" stop-color="#a8cf3a"/></linearGradient>${gloss(id)}</defs>
+    <path d="M50 8 C66 8 68 28 74 42 C90 62 78 92 50 92 C22 92 10 62 26 42 C32 28 34 8 50 8Z" fill="#2f5a1a" stroke="#142e08" stroke-width="2"/>
+    <path d="M50 15 C61 15 62 31 68 45 C81 63 71 85 50 85 C29 85 19 63 32 45 C38 31 39 15 50 15Z" fill="url(#${id}-f)"/>
+    ${ball(`${id}-s`, 50, 62, 15, '#c98a52', '#5a2c0c')}<circle cx="45" cy="56" r="4" fill="#fff" opacity=".6"/>`,
+  pomegranate: (id) => `
+    <defs>${gloss(id)}</defs>
+    <path d="M40 22 L36 6 L45 13 L50 4 L55 13 L64 6 L60 22Z" fill="#c4202c" stroke="#5a0410" stroke-width="2" stroke-linejoin="round"/>
+    ${ball(`${id}-b`, 50, 56, 36, '#ff6a5a', '#8a0618')}
+    <path d="M50 32 C70 34 78 52 70 72 C58 82 40 78 34 62 C32 46 38 34 50 32Z" fill="#ffe8c0" stroke="#7a1a14" stroke-width="2"/>
+    ${[[46, 43], [57, 43], [41, 53], [52, 53], [63, 53], [42, 64], [53, 64], [64, 64], [54, 74]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4.6" ry="5.2" fill="#d4102c" stroke="#7a0414" stroke-width="1"/><circle cx="${x! - 1.5}" cy="${y! - 2}" r="1.3" fill="#fff" opacity=".8"/>`).join('')}`,
+  carambola: (id) => `
+    <defs><radialGradient id="${id}-c" cx="45%" cy="40%" r="65%"><stop offset="0" stop-color="#fffbb0"/><stop offset=".7" stop-color="#f0cc1c"/><stop offset="1" stop-color="#b08a02"/></radialGradient></defs>
+    <path d="M50 7 Q60 24 61 35 Q74 33 92 39 Q80 53 69 59 Q74 73 74 90 Q58 83 50 74 Q42 83 26 90 Q26 73 31 59 Q20 53 8 39 Q26 33 39 35 Q40 24 50 7Z" fill="url(#${id}-c)" stroke="#7a6402" stroke-width="3" stroke-linejoin="round"/>
+    ${[0, 72, 144, 216, 288].map((r) => `<ellipse cx="50" cy="40" rx="2.6" ry="5" fill="#8a5a14" transform="rotate(${r} 50 52)"/><path d="M50 22 V32" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6" transform="rotate(${r} 50 52)"/>`).join('')}`,
+  maracuya: (id) => `
+    <defs><radialGradient id="${id}-p" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#ffe04a"/><stop offset="1" stop-color="#f08a0c"/></radialGradient>${gloss(id)}</defs>
+    ${ball(`${id}-b`, 50, 52, 40, '#b05ad0', '#3a0a50')}
+    <circle cx="50" cy="52" r="31" fill="#fff2dc"/><circle cx="50" cy="52" r="26" fill="url(#${id}-p)"/>
+    ${[0, 45, 90, 135, 180, 225, 270, 315].map((r) => `<ellipse cx="50" cy="36" rx="3" ry="5" fill="#2a1a20" transform="rotate(${r} 50 52)"/>`).join('')}${[30, 150, 270].map((r) => `<ellipse cx="50" cy="45" rx="2.6" ry="4" fill="#2a1a20" transform="rotate(${r} 50 52)"/>`).join('')}
+    <circle cx="50" cy="52" r="40" fill="url(#${id}-g)"/>`,
+  // Egypt set.
+  anubis: (id) => `
+    ${gold(id)}
+    <path d="M26 92 C24 70 30 58 34 48 L30 10 L44 30 L56 30 L70 10 L66 48 C70 58 76 70 74 92Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2"/>
+    <path d="M36 46 L33 18 L45 36 L55 36 L67 18 L64 46 C62 58 57 64 56 76 C54 82 46 82 44 76 C43 64 38 58 36 46Z" fill="#1c1a2a" stroke="#0a0812" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M38 47 l9 3 -8 3z M62 47 l-9 3 8 3z" fill="#ffd35a"/><path d="M46 75 h8 l-4 5z" fill="#4a465e"/>
+    <path d="M28 74 L42 82 M72 74 L58 82 M27 84 L44 90 M73 84 L56 90" stroke="#1a4a9a" stroke-width="5"/>`,
+  sphinx: (id) => `
+    ${gold(id)}
+    <path d="M50 8 C28 8 24 28 22 50 L14 90 H86 L78 50 C76 28 72 8 50 8Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2"/>
+    ${[34, 48, 62, 76].map((y) => `<path d="M${25 - (y - 34) * 0.12} ${y} L33 ${y + 3} M${75 + (y - 34) * 0.12} ${y} L67 ${y + 3}" stroke="#1a4a9a" stroke-width="6"/>`).join('')}
+    <path d="M34 34 C34 22 66 22 66 34 V54 C66 68 58 76 50 76 C42 76 34 68 34 54Z" fill="#e8b878" stroke="#7a4a1a" stroke-width="2"/>
+    <path d="M38 44 q5 -4 9 0 q-5 3 -9 0z M53 44 q5 -4 9 0 q-5 3 -9 0z" fill="#fff" stroke="#1a1010" stroke-width="2"/><circle cx="43" cy="44" r="1.8" fill="#1a1010"/><circle cx="57" cy="44" r="1.8" fill="#1a1010"/>
+    <path d="M50 46 L47 56 H53Z" fill="#c08a4a"/><path d="M44 63 Q50 67 56 63" fill="none" stroke="#8a2a1a" stroke-width="3" stroke-linecap="round"/>
+    <path d="M46 76 h8 l-1 14 h-6z" fill="#1a4a9a" stroke="#0a1a4a" stroke-width="1.5"/><circle cx="50" cy="19" r="5" fill="#d4202c" stroke="#5a0410" stroke-width="1.5"/>`,
+  snake: (id) => `
+    <defs><linearGradient id="${id}-s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8affa0"/><stop offset="1" stop-color="#0a6a34"/></linearGradient></defs>
+    <path d="M22 84 C22 72 80 80 78 66 C76 54 40 66 44 50" fill="none" stroke="#04381a" stroke-width="17" stroke-linecap="round"/>
+    <path d="M22 84 C22 72 80 80 78 66 C76 54 40 66 44 50" fill="none" stroke="url(#${id}-s)" stroke-width="12" stroke-linecap="round"/>
+    <path d="M50 8 C62 8 64 18 64 24 C76 32 74 50 58 58 H42 C26 50 24 32 36 24 C36 18 38 8 50 8Z" fill="url(#${id}-s)" stroke="#04381a" stroke-width="2.5"/>
+    <path d="M42 34 H58 M41 42 H59 M44 50 H56" stroke="#ffd35a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="44" cy="19" r="3.4" fill="#ffe04a" stroke="#1a1010" stroke-width="1.5"/><circle cx="56" cy="19" r="3.4" fill="#ffe04a" stroke="#1a1010" stroke-width="1.5"/>
+    <path d="M50 26 V33 M50 33 l-4 5 M50 33 l4 5" stroke="#d4202c" stroke-width="2.4" stroke-linecap="round"/>`,
+  mummy: (id) => `
+    <defs><linearGradient id="${id}-m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff8e0"/><stop offset="1" stop-color="#c0a878"/></linearGradient></defs>
+    <path d="M50 6 C74 6 78 26 76 44 C76 56 72 62 70 68 L84 92 H16 L30 68 C28 62 24 56 24 44 C22 26 26 6 50 6Z" fill="url(#${id}-m)" stroke="#6a5428" stroke-width="2.5"/>
+    <path d="M26 24 L74 14 M24 34 L76 28 M27 60 L74 54 M31 70 L70 64 M25 80 L76 74 M20 90 L80 84" stroke="#8a7444" stroke-width="2.5"/>
+    <path d="M27 40 L74 36 L73 50 L28 53Z" fill="#2a2010"/><circle cx="41" cy="45.5" r="4.5" fill="#7aff5a"/><circle cx="60" cy="44" r="4.5" fill="#7aff5a"/>`,
+  wall: (id) => `
+    <defs><linearGradient id="${id}-w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2d49a"/><stop offset="1" stop-color="#b07c34"/></linearGradient></defs>
+    <path d="M14 14 L84 10 L88 86 L12 90Z" fill="url(#${id}-w)" stroke="#5a3a10" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M37 14 V88 M62 13 V87" stroke="#8a5c20" stroke-width="2"/>
+    <path d="M18 28 Q26 18 33 28 Q26 36 18 28Z" fill="#1a4a9a" stroke="#2a1a08" stroke-width="1.5"/><circle cx="26" cy="27" r="3" fill="#2a1a08"/>
+    <path d="M19 48 q3.5 -7 7 0 t7 0 M19 56 q3.5 -7 7 0 t7 0" fill="none" stroke="#1a6a8a" stroke-width="3"/><path d="M21 80 L26 66 L32 80Z" fill="#c4302c" stroke="#2a1a08" stroke-width="1.5"/>
+    <circle cx="49.5" cy="28" r="6" fill="#d4202c" stroke="#2a1a08" stroke-width="1.5"/><path d="M49.5 44 V62 M43 50 H56" stroke="#2a1a08" stroke-width="4" stroke-linecap="round"/><circle cx="49.5" cy="41" r="5" fill="none" stroke="#2a1a08" stroke-width="3.5"/><path d="M42 80 C44 68 54 68 57 74 L50 80Z" fill="#1a6a3a" stroke="#2a1a08" stroke-width="1.5"/>
+    <path d="M67 32 L82 24 M68 24 L82 32" stroke="#1a4a9a" stroke-width="4" stroke-linecap="round"/><path d="M69 46 H81 V60 H69Z" fill="#1a6a3a" stroke="#2a1a08" stroke-width="1.5"/><path d="M68 78 Q75 64 83 78" fill="none" stroke="#c4302c" stroke-width="4" stroke-linecap="round"/>`,
+  cat: (id) => `
+    ${gold(id)}
+    <path d="M50 92 H28 C24 74 34 62 38 50 C30 42 30 32 32 26 L31 8 L42 17 H58 L69 8 L68 26 C70 32 70 42 62 50 C66 62 76 74 72 92Z" fill="#1c1a2a" stroke="#0a0812" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M36 51 Q50 62 64 51 L67 60 Q50 74 33 60Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2"/><circle cx="50" cy="63" r="4.5" fill="#1a8a9a" stroke="#04343a" stroke-width="1.5"/>
+    <path d="M37 32 q6 -6 10 1 q-6 4 -10 -1z M63 32 q-6 -6 -10 1 q6 4 10 -1z" fill="#ffd35a"/><path d="M42.5 29 v6 M57.5 29 v6" stroke="#0a0812" stroke-width="2"/>
+    <path d="M47 40 h6 l-3 4z" fill="#ffb0a0"/><circle cx="69" cy="22" r="4" fill="none" stroke="#ffd35a" stroke-width="2.5"/>`,
+  ace: letter('A', '#ff8a6a', '#b0141c'),
+  king: letter('K', '#ffd36a', '#c0700a'),
+  queen: letter('Q', '#e0a0ff', '#6a1a9a'),
+  jack: letter('J', '#9ac8ff', '#1a3a9a'),
   bar: (id) => `
     <defs><linearGradient id="${id}-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient></defs>
     <rect x="12" y="32" width="76" height="36" rx="6" fill="url(#${id}-b)" stroke="#ffd35a" stroke-width="4"/>
@@ -204,8 +287,8 @@ const SYMBOLS: Record<string, Draw> = {
     <text x="50" y="62" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="30" fill="url(#${id}-w)" stroke="#4a0414" stroke-width="1.5">WILD</text>`,
 }
 
-/** Wild variants, chosen per game page (data-wild): the classic badge, a jester, a four-leaf clover, a crystal. */
-const WILDS: Record<string, Draw> = {
+/** Other drawings of the wild and the scatter, chosen per game page (data-wild, data-scatter). */
+const STYLES: Record<string, Draw> = {
   joker: (id) => `
     <defs><linearGradient id="${id}-j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset="1" stop-color="#c48a02"/></linearGradient></defs>
     <path d="M18 40 Q20 10 50 30 Q80 10 82 40 L74 44 Q70 26 50 40 Q30 26 26 44 Z" fill="#7a2ad0" stroke="#2a0a50" stroke-width="2"/>
@@ -224,11 +307,24 @@ const WILDS: Record<string, Draw> = {
     <circle cx="50" cy="50" r="6" fill="#ffd35a" stroke="#8a5a02" stroke-width="1.5"/>`,
   crystal: (id) => `${gem(id, '#ffe0ff', '#c43ae0', '#4a0a6a', 'brilliant')}
     <text x="50" y="50" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="17" fill="#fff" stroke="#4a0a6a" stroke-width="1">WILD</text>`,
+  scarab: (id) => `
+    ${gold(id)}<defs><radialGradient id="${id}-s" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#8affff"/><stop offset="1" stop-color="#0a4a8a"/></radialGradient></defs>
+    <path d="M42 46 C20 20 4 30 6 48 C8 62 26 66 40 60Z M58 46 C80 20 96 30 94 48 C92 62 74 66 60 60Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2"/>
+    <circle cx="50" cy="14" r="10" fill="#e8402c" stroke="#ffd35a" stroke-width="3"/><circle cx="50" cy="32" r="9" fill="#0a3a6a" stroke="#04183a" stroke-width="2"/>
+    <ellipse cx="50" cy="55" rx="17" ry="22" fill="url(#${id}-s)" stroke="#04183a" stroke-width="2.5"/><path d="M50 40 V76 M34 48 Q50 40 66 48" fill="none" stroke="#04183a" stroke-width="2"/>
+    <rect x="12" y="74" width="76" height="21" rx="7" fill="#7a0a2a" stroke="url(#${id}-gold)" stroke-width="3"/>
+    <text x="50" y="91" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="17" fill="#ffe27a">WILD</text>`,
+  pyramid: (id) => `
+    ${gold(id)}<defs><radialGradient id="${id}-n" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#ffb04a"/><stop offset="1" stop-color="#5a1a5a"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="44" fill="url(#${id}-n)" stroke="#ffd35a" stroke-width="3"/><circle cx="50" cy="27" r="11" fill="#fff6b0"/>
+    <path d="M50 24 L88 72 H12Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2" stroke-linejoin="round"/><path d="M50 24 L88 72 H58Z" fill="#6a3c04" opacity=".55"/>
+    <path d="M38 40 H60 M29 51 H70 M20 62 H80" stroke="#6a3c04" stroke-width="1.5" opacity=".6"/>
+    <path d="M14 72 H86 Q76 90 50 94 Q24 90 14 72Z" fill="#c88a3a"/>`,
 }
 
 /** The picture for a symbol (an unknown one: its name on a tile, so a new game never shows a blank). */
-export function symbolSvg(name: string, id: string, wildStyle?: string): string {
-  const draw = (name === 'wild' && wildStyle ? WILDS[wildStyle] : undefined) ?? SYMBOLS[name]
+export function symbolSvg(name: string, id: string, style?: string): string {
+  const draw = (style ? STYLES[style] : undefined) ?? SYMBOLS[name]
   const body = draw
     ? draw(id)
     : `<rect x="8" y="8" width="84" height="84" rx="14" fill="#1d2a52" stroke="#ffd35a" stroke-width="3"/><text x="50" y="58" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="#fff">${name.toUpperCase().slice(0, 8)}</text>`

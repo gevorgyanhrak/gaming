@@ -6,7 +6,7 @@
  */
 import i18n from '@/shared/i18n'
 import { HouseError, fishkas, openGame, settleWin, spin, tellLowBalance } from '../../shared/house'
-import { symbolSvg } from './symbols'
+import { symbolSvg as drawSymbol } from './symbols'
 
 type Layout = {
   title: string
@@ -17,6 +17,11 @@ type Layout = {
   line_pay: number[][]
   scatter: string | null
   scatter_pay: number[]
+  /** Pays only when the first scatter doesn't. */
+  scatter2?: string | null
+  scatter2_pay?: number[]
+  /** The multipliers on the three mini reels; three alike multiply the whole win. */
+  mini?: number[] | null
   wild: string | null
   wild_mode: 'none' | 'substitute' | 'expanding' | 'line_wild'
   /** Whole reels of one of these symbols multiply every line win (counted from the left, or around the middle). */
@@ -29,12 +34,15 @@ type Round = {
   scatterWin: { symbol: string; count: number; amount: number; positions: [number, number][] } | null
   expanded: number[]
   multiplier?: number
+  mini?: number[]
   totalWin: number
 }
 
 const root = document.getElementById('app')!
 const GAME = root.dataset.game ?? ''
-const WILD_STYLE = root.dataset.wild
+// Which drawing of the wild and the scatter this game uses (data-wild, data-scatter; see symbols.ts).
+const STYLES: Record<string, string | undefined> = { wild: root.dataset.wild, scatter: root.dataset.scatter }
+const symbolSvg = (name: string, id: string) => drawSymbol(name, id, STYLES[name])
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(`agt.${key}`, options)
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 const LINE_COLOURS = ['#ffe14d', '#ff5c8a', '#4dd2ff', '#7dff6b', '#ff9f43', '#c084fc', '#f87171', '#34d399', '#fbbf24', '#60a5fa']
@@ -50,7 +58,7 @@ let settling = 0
 
 root.innerHTML = `
   <div id="stage">
-    <header class="top"><h1 id="title"></h1><p id="lines-label"></p></header>
+    <header class="top"><h1 id="title"></h1><p id="lines-label"></p><div id="mini" hidden></div></header>
     <div id="board"><div id="reels"></div><svg id="paylines" aria-hidden="true"></svg></div>
     <p id="message" role="status" aria-live="polite"></p>
     <footer class="panel">
@@ -95,7 +103,7 @@ function cell(symbol: string): HTMLDivElement {
   const el = document.createElement('div')
   el.className = 'cell'
   el.dataset.symbol = symbol
-  el.innerHTML = symbolSvg(symbol, `s${cellId++}`, WILD_STYLE)
+  el.innerHTML = symbolSvg(symbol, `s${cellId++}`)
   return el
 }
 
@@ -140,6 +148,25 @@ async function roll(grid: string[][]) {
         }),
     ),
   )
+}
+
+/** The mini reels (Egypt): they flicker while the reels spin and stop with them on the server's three multipliers. */
+async function rollMini(result: number[], reelsStopped: Promise<void>) {
+  const values = layout.mini
+  if (!values || result.length === 0) return
+  const boxes = [...$('#mini').children] as HTMLElement[]
+  $('#mini').classList.remove('hit')
+  let n = 0
+  const flicker = still
+    ? 0
+    : setInterval(() => {
+        n += 1
+        boxes.forEach((box, i) => (box.textContent = `×${values[(n + i) % values.length]}`))
+      }, 90)
+  await reelsStopped
+  clearInterval(flicker)
+  boxes.forEach((box, i) => (box.textContent = `×${result[i]}`))
+  $('#mini').classList.toggle('hit', new Set(result).size === 1)
 }
 
 function cellAt(reel: number, row: number): HTMLDivElement | null {
@@ -227,7 +254,9 @@ async function play() {
     // The bet leaves the credits at once; a win is added after it has been shown (HayBet item 17).
     balance = dealt.balance - dealt.win
     render()
-    await roll(dealt.round.grid)
+    const stopped = roll(dealt.round.grid)
+    await rollMini(dealt.round.mini ?? [], stopped)
+    await stopped
     if (dealt.round.expanded.length) await expand(dealt.round.expanded)
     showWins(dealt.round)
     won = dealt.win
@@ -261,7 +290,7 @@ async function play() {
 function payTable() {
   const rows = layout.symbols
     .map((name, i) => ({ name, pays: layout.line_pay[i] ?? [] }))
-    .filter(({ pays, name }) => pays.some((p) => p > 0) || name === layout.scatter || name === layout.wild)
+    .filter(({ pays, name }) => pays.some((p) => p > 0) || name === layout.scatter || name === layout.scatter2 || name === layout.wild)
   const line = (pays: number[]) =>
     pays
       .map((p, i) => (p > 0 ? `<li><b>${i + 1}×</b> ${p}</li>` : ''))
@@ -275,13 +304,16 @@ function payTable() {
         const special =
           name === layout.scatter
             ? `<p>${t('scatterRule')}</p><ul>${line(layout.scatter_pay)}</ul>`
-            : name === layout.wild
+            : name === layout.scatter2
+              ? `<p>${t('scatter2Rule')}</p><ul>${line(layout.scatter2_pay ?? [])}</ul>`
+              : name === layout.wild
               ? `<p>${t(layout.wild_mode === 'expanding' ? 'wildExpanding' : 'wildSubstitute')}</p>${pays.some((p) => p > 0) ? `<ul>${line(pays)}</ul>` : ''}`
               : `<ul>${line(pays)}</ul>`
-        return `<div class="pay"><span class="icon">${symbolSvg(name, `p-${name}`, WILD_STYLE)}</span><div>${special}</div></div>`
+        return `<div class="pay"><span class="icon">${symbolSvg(name, `p-${name}`)}</span><div>${special}</div></div>`
       })
       .join('')}</div>
-    ${layout.fill ? `<p class="rules">${t(layout.fill.from === 'left' ? 'fillLeft' : 'fillCenter')}</p><div class="fill-icons">${layout.fill.symbols.map((name) => `<span class="icon">${symbolSvg(name, `f-${name}`, WILD_STYLE)}</span>`).join('')}</div>` : ''}
+    ${layout.fill ? `<p class="rules">${t(layout.fill.from === 'left' ? 'fillLeft' : 'fillCenter')}</p><div class="fill-icons">${layout.fill.symbols.map((name) => `<span class="icon">${symbolSvg(name, `f-${name}`)}</span>`).join('')}</div>` : ''}
+    ${layout.mini ? `<p class="rules">${t('miniRule', { times: layout.mini.map((m) => `×${m}`).join(', ') })}</p>` : ''}
     <p class="rules">${t('rules', { lines: layout.lines.length })}</p>`
   overlay.hidden = false
   overlay.querySelector<HTMLButtonElement>('.close')?.focus()
@@ -347,6 +379,10 @@ async function boot() {
   $('#lines-label').textContent = t('lines', { count: layout.lines.length })
   stage.style.setProperty('--cols', String(layout.cols))
   stage.style.setProperty('--rows', String(layout.rows))
+  if (layout.mini) {
+    $<HTMLDivElement>('#mini').hidden = false
+    $('#mini').replaceChildren(...layout.mini.map((m) => Object.assign(document.createElement('b'), { textContent: `×${m}` })))
+  }
   linesSvg.setAttribute('viewBox', '0 0 100 100')
   linesSvg.setAttribute('preserveAspectRatio', 'none')
   for (let reel = 0; reel < layout.cols; reel++) {

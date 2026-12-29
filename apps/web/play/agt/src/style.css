@@ -56,6 +56,16 @@ body {
   --frame-dark: #a0285a;
   --accent: #ff4d8a;
 }
+#app[data-theme='stars'] {
+  --bg1: #1a2a8a;
+  --bg2: #04051f;
+  --accent: #ffb01d;
+}
+#app[data-theme='egypt'] {
+  --bg1: #8a4a12;
+  --bg2: #1c0c04;
+  --accent: #e8841c;
+}
 
 #stage {
   position: absolute;
@@ -105,6 +115,42 @@ body {
   color: var(--frame);
   letter-spacing: 0.2em;
   text-transform: uppercase;
+}
+
+/* Mini reels (Egypt): three multipliers beside the title. */
+.top {
+  position: relative;
+}
+#mini {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 7px;
+  border-radius: 16px;
+  background: linear-gradient(var(--frame), var(--frame-dark));
+}
+#mini[hidden] {
+  display: none;
+}
+#mini b {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 58px;
+  border-radius: 10px;
+  background: linear-gradient(#fdfdfd, #d9dde8);
+  color: #7a0a1a;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+#mini.hit {
+  box-shadow: 0 0 26px 6px var(--accent);
+}
+#mini.hit b {
+  background: linear-gradient(#fff3a8, #ffc21a);
 }
 
 #board {
@@ -367,6 +413,10 @@ button:focus-visible {
   width: 84px;
   height: 84px;
   flex: none;
+  padding: 6px;
+  border-radius: 14px;
+  /* As on the reels: dark symbols (Egypt's cat) need a light plate. */
+  background: linear-gradient(#fdfdfd, #d9dde8);
 }
 #overlay ul {
   margin: 0;

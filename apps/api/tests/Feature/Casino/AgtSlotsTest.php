@@ -58,7 +58,11 @@ function agtExactRtp(AgtSlot $slot): float
         }
     }
 
-    return $rtp + agtScatterRtp($slot);
+    // Mini reels: three alike of n symbols multiply the whole win, whatever the main reels show (they are independent).
+    $n = count($g['mini'] ?? []);
+    $mini = $n === 0 ? 1.0 : ($n ** 3 - $n + array_sum($g['mini'])) / $n ** 3;
+
+    return ($rtp + agtScatterRtp($slot)) * $mini;
 }
 
 /** The visible window of a reel at a stop. */
@@ -159,38 +163,37 @@ function agtLineRtp(AgtSlot $slot, array $states): float
     return $lineRtp;
 }
 
-/** The scatter's expected pay (in total bets): the convolution of each reel's scatter count. */
+/** The scatters' expected pay (in total bets): the joint law of both scatters' counts, reel by reel. */
 function agtScatterRtp(AgtSlot $slot): float
 {
     $g = $slot->data();
-    $rows = $g['rows'];
-    $scatterRtp = 0.0;
-    if ($g['scatter'] !== null) {
-        $dist = [0 => 1.0];
-        foreach ($g['reels'] as $strip) {
-            $n = count($strip);
-            $counts = [];
-            for ($stop = 0; $stop < $n; $stop++) {
-                $c = 0;
-                for ($r = 0; $r < $rows; $r++) {
-                    $c += $strip[($stop + $r) % $n] === $g['scatter'] ? 1 : 0;
-                }
-                $counts[$c] = ($counts[$c] ?? 0) + 1 / $n;
+    if ($g['scatter'] === null) {
+        return 0.0;
+    }
+    $dist = ['0:0' => 1.0];
+    foreach ($g['reels'] as $reel => $strip) {
+        $next = [];
+        for ($stop = 0; $stop < count($strip); $stop++) {
+            $window = agtWindow($g, $reel, $stop);
+            $first = count(array_keys($window, $g['scatter'], true));
+            $second = isset($g['scatter2']) ? count(array_keys($window, $g['scatter2'], true)) : 0;
+            foreach ($dist as $key => $p) {
+                [$a, $b] = array_map('intval', explode(':', $key));
+                $to = ($a + $first).':'.($b + $second);
+                $next[$to] = ($next[$to] ?? 0) + $p / count($strip);
             }
-            $next = [];
-            foreach ($dist as $a => $pa) {
-                foreach ($counts as $b => $pb) {
-                    $next[$a + $b] = ($next[$a + $b] ?? 0) + $pa * $pb;
-                }
-            }
-            $dist = $next;
         }
-        foreach ($dist as $count => $p) {
-            $scatterRtp += $p * $slot->scatterPay($count);
-        }
+        $dist = $next;
+    }
+    $rtp = 0.0;
+    foreach ($dist as $key => $p) {
+        [$a, $b] = array_map('intval', explode(':', $key));
+        $pay = $g['scatter_pay'][$a - 1] ?? 0;
+        // The second scatter pays only when the first doesn't.
+        $rtp += $p * ($pay > 0 ? $pay : ($g['scatter2_pay'][$b - 1] ?? 0));
     }
 
-    return $scatterRtp;
+    return $rtp;
 }
 
 it('pays exactly the RTP Slotopol published for each AGT-style game’s reels, and close to it on the lines we play', function (string $slug) {
@@ -261,4 +264,33 @@ it('deals a round and pays the scatter anywhere, times the total bet', function 
 
     $played = $seven->play(fn (int $n) => 0);
     expect($played['round']['grid'])->toHaveCount(5)->and($played['total_win'])->toBe($played['round']['totalWin']);
+});
+
+it('pays the second scatter only when the first pays nothing', function () {
+    $stars = new AgtSlot('shining-stars'); // wild 0, scatter1 1, scatter2 2, seven 3 … orange 10
+    $grid = [[2, 4, 5], [3, 6, 7], [8, 2, 9], [3, 10, 4], [5, 6, 2]];
+    expect($stars->evaluate($grid)['scatterWin'])->toMatchArray(['symbol' => 'scatter2', 'count' => 3, 'amount' => 20.0]);
+
+    $both = [[2, 1, 5], [3, 1, 7], [8, 2, 1], [3, 10, 4], [5, 6, 2]];
+    expect($stars->evaluate($both)['scatterWin'])->toMatchArray(['symbol' => 'scatter1', 'count' => 3, 'amount' => 5.0]);
+});
+
+it('multiplies the whole win when the three mini reels match', function () {
+    $egypt = new AgtSlot('egypt'); // wild 0, scatter 1, anubis 2 … jack 11
+    // Two scatters (×2) and three jacks on some lines.
+    $grid = [[11, 1, 11], [11, 1, 11], [11, 5, 6], [7, 8, 9], [4, 5, 6]];
+    $plain = $egypt->evaluate($grid, [3, 6, 3]);
+    expect($plain['multiplier'])->toBe(1)->and($plain['scatterWin']['amount'])->toBe(2.0)
+        ->and($plain['lineWins'])->not->toBeEmpty();
+    foreach ([3, 6, 9] as $times) {
+        $round = $egypt->evaluate($grid, [$times, $times, $times]);
+        expect($round['multiplier'])->toBe($times)
+            ->and($round['totalWin'])->toEqualWithDelta($plain['totalWin'] * $times, 1e-9);
+    }
+    // The mini reels are dealt with the round, by the same random source, after the five reels.
+    $deals = [0, 0, 0, 0, 0, 2, 2, 2];
+    $played = $egypt->play(function (int $n) use (&$deals) {
+        return array_shift($deals);
+    });
+    expect($played['round']['mini'])->toBe([9, 9, 9])->and($deals)->toBe([]);
 });

@@ -27,11 +27,12 @@ Commit or push only when the session that started you says so.
 - AGT-style slots (ADR 0029): data `apps/api/app/Platform/Slots/House/Agt/data/<slug>.json` from Slotopol via
   `apps/web/play/tools/slotopol_agt.py`; engine `House\Agt\AgtSlot`, list `AgtCatalog` (+ HouseSlotSeeder::GAMES);
   session sends `layout` (`HasClientLayout`); shared client `play/agt/` (symbols in `symbols.ts`); a game page is
-  `play/<slug>/index.html` with `data-game`/`data-theme` (+ optional `data-wild` joker|clover|crystal); tiles
+  `play/<slug>/index.html` with `data-game`/`data-theme` (+ optional `data-wild` joker|clover|crystal|scarab, `data-scatter` pyramid); tiles
   `play/tools/agt_tiles.mjs` (needs `cwebp`). Slotopol yaml reel lines may end in `# NN` comments; its published
   line RTP for expanding-wild games is an estimate (test tolerance 0.35 %). New wild/scatter features: port + exact
   RTP proof in `AgtSlotsTest` first (helpers `agtStates`/`agtLineRtp` take per-reel stop filters for conditioning,
-  as the fill multiplier does).
+  as the fill multiplier does). Optional data: `fill`, `scatter2` (only when the first scatter doesn't pay), `mini`
+  (three small reels; alike = whole win × that).
 - Casino (Phase B): banners are `casino_banners` (admin Casino → Casino banners; `GET /banners`, `PromoBanners`
   carousel, nothing shown when none; links = app path or https). Slots (ADR 0023, `docs/research/casino-slots.md`):
   `Platform/Slots` — `SlotAdapter` (tag `slot-adapters`, none shipped), `SlotWallet` (signed provider calls

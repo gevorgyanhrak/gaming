@@ -16,13 +16,14 @@ use RuntimeException;
  * - wild `none`; `substitute` — it stands in for the line's symbol and pays its own leading run if that pays more;
  *   `expanding` — a wild anywhere on reels 2–4 makes that whole reel wild for every line (it pays nothing itself);
  *   `line_wild` — the first reel's symbol sets the line and a wild on the line counts as it (never pays itself);
- * - the scatter pays anywhere, 3 or more, times the total bet.
+ * - the scatter pays anywhere, by its count, times the total bet; a second scatter (`scatter2`) pays only when the first doesn't;
+ * - mini reels (`mini`): three reels of that many multipliers spin beside the game; three alike multiply the whole win.
  *
- * Rounds: {grid: symbol names [reel][row], lineWins, scatterWin, expanded: reels, totalWin} (amounts in total bets).
+ * Rounds: {grid: symbol names [reel][row], lineWins, scatterWin, expanded: reels, mini: multipliers, totalWin} (amounts in total bets).
  */
 final class AgtSlot implements CreditedHouseSlot, HasClientLayout
 {
-    /** @var array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, rtp: float, reels: list<list<int>>} */
+    /** @var array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, scatter2?: int, scatter2_pay?: list<float>, mini?: list<int>, rtp: float, reels: list<list<int>>} */
     private readonly array $game;
 
     /**
@@ -37,7 +38,7 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
         if (! is_array($data)) {
             throw new RuntimeException("No AGT slot data for [{$slug}].");
         }
-        /** @var array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, rtp: float, reels: list<list<int>>} $data */
+        /** @var array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, scatter2?: int, scatter2_pay?: list<float>, mini?: list<int>, rtp: float, reels: list<list<int>>} $data */
         $this->game = $data;
     }
 
@@ -52,7 +53,7 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
     }
 
     /**
-     * @return array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, rtp: float, reels: list<list<int>>}
+     * @return array{slug: string, title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: int|null, scatter_pay: list<float>, wild: int|null, wild_mode: string, fill?: array{from: string, symbols: list<int>}|null, scatter2?: int, scatter2_pay?: list<float>, mini?: list<int>, rtp: float, reels: list<list<int>>}
      */
     public function data(): array
     {
@@ -62,7 +63,7 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
     /**
      * What the shared client (play/agt) draws from: the grid, lines, symbols and pay tables (no reel strips).
      *
-     * @return array{title: string, cols: int, rows: int, lines: list<list<int>>, symbols: list<string>, line_pay: list<list<int|float>>, scatter: string|null, scatter_pay: list<float>, wild: string|null, wild_mode: string}
+     * @return array<string, mixed>
      */
     public function layout(): array
     {
@@ -77,6 +78,9 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
             'line_pay' => $g['line_pay'],
             'scatter' => $g['scatter'] === null ? null : $g['symbols'][$g['scatter']],
             'scatter_pay' => $g['scatter_pay'],
+            'scatter2' => isset($g['scatter2']) ? $g['symbols'][$g['scatter2']] : null,
+            'scatter2_pay' => $g['scatter2_pay'] ?? [],
+            'mini' => $g['mini'] ?? null,
             'wild' => $g['wild'] === null ? null : $g['symbols'][$g['wild']],
             'wild_mode' => $g['wild_mode'],
             'fill' => ($g['fill'] ?? null) === null ? null : [
@@ -90,11 +94,12 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
     public function maxWin(): int
     {
         $line = max(array_map(fn (array $pays) => $pays === [] ? 0 : max($pays), $this->game['line_pay']));
-        $scatter = $this->game['scatter_pay'] === [] ? 0 : max($this->game['scatter_pay']);
+        $scatter = max([0, ...$this->game['scatter_pay'], ...($this->game['scatter2_pay'] ?? [])]);
+        $mini = max($this->game['mini'] ?? [1]);
 
         $fill = ($this->game['fill'] ?? null) === null ? 1 : ($this->game['fill']['from'] === 'left' ? 5 : 4);
 
-        return (int) ceil($line * $fill + $scatter);
+        return (int) ceil(($line * $fill + $scatter) * $mini);
     }
 
     public function play(Closure $random): array
@@ -106,7 +111,13 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
                 $grid[$reel][$row] = $strip[($stop + $row) % count($strip)];
             }
         }
-        $round = $this->evaluate($grid);
+        $mini = [];
+        if (isset($this->game['mini'])) {
+            for ($i = 0; $i < 3; $i++) {
+                $mini[] = $this->game['mini'][$random(count($this->game['mini']))];
+            }
+        }
+        $round = $this->evaluate($grid, $mini);
 
         return ['round' => $round, 'total_win' => $round['totalWin']];
     }
@@ -115,12 +126,14 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
      * The screen's wins.
      *
      * @param  array<int, array<int, int>>  $grid  symbol ids [reel][row]
-     * @return array{grid: list<list<string>>, lineWins: list<array<string, mixed>>, scatterWin: array<string, mixed>|null, expanded: list<int>, totalWin: float}
+     * @param  list<int>  $mini  what the three mini reels show
+     * @return array{grid: list<list<string>>, lineWins: list<array<string, mixed>>, scatterWin: array<string, mixed>|null, expanded: list<int>, multiplier: int, mini: list<int>, totalWin: float}
      */
-    public function evaluate(array $grid): array
+    public function evaluate(array $grid, array $mini = []): array
     {
         $expanded = $this->expandedReels($grid);
-        $multiplier = $this->fillMultiplier($grid);
+        $times = $this->miniMultiplier($mini);
+        $multiplier = $this->fillMultiplier($grid) * $times;
         $lineWins = [];
         $lines = count($this->game['lines']);
         foreach ($this->game['lines'] as $index => $rows) {
@@ -144,22 +157,8 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
             }
         }
 
-        $scatterWin = null;
-        $scatter = $this->game['scatter'];
-        if ($scatter !== null) {
-            $positions = [];
-            foreach ($grid as $reel => $column) {
-                foreach ($column as $row => $symbol) {
-                    if ($symbol === $scatter) {
-                        $positions[] = [$reel, $row];
-                    }
-                }
-            }
-            $pay = $this->scatterPay(count($positions));
-            if ($pay > 0) {
-                $scatterWin = ['symbol' => $this->game['symbols'][$scatter], 'count' => count($positions), 'amount' => $pay, 'positions' => $positions];
-            }
-        }
+        $scatterWin = $this->scatterWin($grid, $this->game['scatter'], $this->game['scatter_pay'], $times)
+            ?? $this->scatterWin($grid, $this->game['scatter2'] ?? null, $this->game['scatter2_pay'] ?? [], $times);
 
         return [
             'grid' => array_map(fn (array $column) => array_map(fn (int $s) => $this->game['symbols'][$s], array_values($column)), array_values($grid)),
@@ -167,8 +166,42 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
             'scatterWin' => $scatterWin,
             'expanded' => $expanded,
             'multiplier' => $multiplier,
+            'mini' => $mini,
             'totalWin' => (float) (array_sum(array_column($lineWins, 'amount')) + ($scatterWin['amount'] ?? 0)),
         ];
+    }
+
+    /**
+     * @param  array<int, array<int, int>>  $grid
+     * @param  list<float>  $pays
+     * @return array{symbol: string, count: int, amount: float, positions: list<array{int, int}>}|null
+     */
+    private function scatterWin(array $grid, ?int $scatter, array $pays, int $times): ?array
+    {
+        if ($scatter === null) {
+            return null;
+        }
+        $positions = [];
+        foreach ($grid as $reel => $column) {
+            foreach ($column as $row => $symbol) {
+                if ($symbol === $scatter) {
+                    $positions[] = [$reel, $row];
+                }
+            }
+        }
+        $pay = $this->scatterPay(count($positions), $pays);
+
+        return $pay > 0 ? ['symbol' => $this->game['symbols'][$scatter], 'count' => count($positions), 'amount' => $pay * $times, 'positions' => $positions] : null;
+    }
+
+    /**
+     * Three alike on the mini reels give their multiplier, anything else ×1.
+     *
+     * @param  list<int>  $mini
+     */
+    public function miniMultiplier(array $mini): int
+    {
+        return count($mini) === 3 && count(array_unique($mini)) === 1 ? $mini[0] : 1;
     }
 
     /**
@@ -298,12 +331,11 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
         return (float) ($this->game['line_pay'][$symbol][$count - 1] ?? 0);
     }
 
-    public function scatterPay(int $count): float
+    /** @param  list<float>|null  $pays  the scatter's table (default: the first scatter's) */
+    public function scatterPay(int $count, ?array $pays = null): float
     {
-        if ($count < 1) {
-            return 0.0;
-        }
+        $pays ??= $this->game['scatter_pay'];
 
-        return (float) ($this->game['scatter_pay'][min($count, count($this->game['scatter_pay'])) - 1] ?? 0);
+        return $count < 1 ? 0.0 : (float) ($pays[min($count, count($pays)) - 1] ?? 0);
     }
 }

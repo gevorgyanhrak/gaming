@@ -43,7 +43,12 @@ per game), one shared client page, symbols drawn in code in the classic style (n
       symbols; wild variants joker/clover/crystal via `data-wild`); live: 36 real spins, 8 wins, 5×4 and 6×3 grids — 21cc1ff.
 - [x] 4. Fill multiplier (`fill` left/center, exact proof) → Cherry Hot, Valentine's Day (own Valentine symbols,
       `love` theme); pay table shows the fill rule; scatter pays no longer squeezed — 6bc11a3.
-- [ ] 5. Two scatters (Shining Stars ×2), Egypt's multiplier, wild scatter (AI slot); then 3×3 / 4×4; then free spins.
+- [x] 5. Two scatters → Shining Stars; mini reels ×3/×6/×9 → Egypt (own Egyptian symbols); exact RTP proofs; live: 40
+      real spins, balances and mini reels match the server — this commit.
+- [ ] 6. 3×3 / 4×4 games. [ ] 7. Free spins (9 games, and the AI slot: its wild scatter gives 12 free games).
+
+**Owner 2026-12-28 Softbet: declined virtual credits — not built.** The provider-independent wallet, approval lock and
+rollback debts (ADRs 0030, 0031; 3 migrations, not run) wait unmerged on the local branch `feature/softbet-integration`.
 
 **Owner brief 2026-11-20 "Mobile QA" — done (paused by the owner, resumed, finished):** Playwright suite `apps/web/e2e`
 (README there), report `docs/qa/MOBILE_QA_REPORT.md`.

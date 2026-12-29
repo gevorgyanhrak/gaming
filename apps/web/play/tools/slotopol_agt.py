@@ -37,10 +37,9 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
     data = show(f'{BASE}/agt/{game}/{game}_data.yaml')
 
     consts = dict(re.findall(r'(\w+)\s*=\s*(\d+)', rule.split('var ReelsMap')[0]))
-    m = re.search(r'(\w+), (\w+) += (\d+), (\d+)', rule)
+    m = re.search(r'\t((?:\w+, )+\w+) += ((?:\d+, )+\d+)', rule)  # wild, scat = 1, 2 · wild, scat1, scat2 = 1, 2, 3
     if m:
-        consts[m.group(1)] = m.group(3)
-        consts[m.group(2)] = m.group(4)
+        consts.update(zip(m.group(1).split(', '), m.group(2).split(', ')))
 
     pay_block = re.search(r'var LinePay = \[sn\]\[\d\]float64\{(.*?)\n\}', rule, re.S).group(1)
     symbols, line_pay = [], []
@@ -48,8 +47,16 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
         symbols.append(name.strip())
         nums = [float(x) for x in row.split(',') if x.strip()]
         line_pay.append([int(x) if x == int(x) else x for x in nums] + [0] * (5 - len(nums)) if nums else [])
-    scat = re.search(r'var ScatPay = \[\d\]float64\{([^}]*)\}', rule)
-    scat_pay = [float(x) for x in scat.group(1).split(',')] if scat else []
+    def scatter_pays(name: str) -> list[float]:
+        table = re.search(rf'var {name} = \[\d\]float64\{{([^}}]*)\}}', rule)
+        return [float(x) for x in table.group(1).split(',')] if table else []
+
+    # Two scatters (Shining Stars): the second pays only when the first doesn't.
+    two = 'scat2' in consts
+    scat, scat_pay = ('scat1', scatter_pays('ScatPay1')) if two else ('scat', scatter_pays('ScatPay'))
+
+    # Mini reels (Egypt): three reels of three symbols beside the game; three alike multiply the whole win.
+    mini = [int(x) for x in re.findall(r'case \d+:\s+return (\d+)', rule)] if 'g.Mini[' in rule else None
 
     if 'sx != syml && sx != wild' in rule:
         wild_mode = 'line_wild'  # the first symbol sets the line; a wild on the line counts as it and never pays itself
@@ -93,11 +100,13 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
         'lines_all': lines_table(lines_name),
         'symbols': symbols,
         'line_pay': line_pay,
-        'scatter': int(consts['scat']) - 1 if 'scat' in consts else None,
+        'scatter': int(consts[scat]) - 1 if scat in consts else None,
         'scatter_pay': scat_pay,
+        **({'scatter2': int(consts['scat2']) - 1, 'scatter2_pay': scatter_pays('ScatPay2')} if two else {}),
         'wild': int(consts['wild']) - 1 if 'wild' in consts else None,
         'wild_mode': wild_mode,
         'fill': fill,
+        **({'mini': mini} if mini else {}),
         'rtp': rtp,
         'reels': sets[rtp],
     }

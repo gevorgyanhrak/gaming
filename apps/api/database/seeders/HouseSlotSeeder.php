@@ -41,6 +41,8 @@ class HouseSlotSeeder extends Seeder
         'ice-fruits-6' => ['Ice Fruits 6 Reels', 210],
         'cherry-hot' => ['Cherry Hot', 220],
         'valentines-day' => ["Valentine's Day", 230],
+        'shining-stars' => ['Shining Stars', 240],
+        'egypt' => ['Egypt', 250],
     ];
 
     public function run(HouseSlots $slots): void

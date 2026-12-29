@@ -20,9 +20,11 @@ final class AgtCatalog
         'ice-fruits-6' => 'Ice Fruits 6 Reels',
         'cherry-hot' => 'Cherry Hot',
         'valentines-day' => "Valentine's Day",
+        'shining-stars' => 'Shining Stars',
+        'egypt' => 'Egypt',
     ];
 
-    public const SLUGS = ['seven-hot', 'ice-fruits', 'lucky-slot', 'gems', 'gems-50', 'hot-clover', 'jokers', 'jokers-100', 'ice-fruits-6', 'cherry-hot', 'valentines-day'];
+    public const SLUGS = ['seven-hot', 'ice-fruits', 'lucky-slot', 'gems', 'gems-50', 'hot-clover', 'jokers', 'jokers-100', 'ice-fruits-6', 'cherry-hot', 'valentines-day', 'shining-stars', 'egypt'];
 
     /** @return list<AgtSlot> */
     public static function slots(): array
