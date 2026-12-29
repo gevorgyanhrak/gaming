@@ -4,12 +4,17 @@
 FROM php:8.5-fpm-alpine AS base
 
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions pdo_mysql redis intl zip pcntl bcmath gd opcache \
+RUN install-php-extensions pdo_mysql redis intl zip pcntl bcmath gd opcache uv \
     && apk add --no-cache mysql-client
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/api
+
+# uv: without it Reverb's event loop (select) stops the whole server at about 1,000 connections.
+# How many requests php-fpm answers at once (its own default is 5); see docs/DEPLOYMENT.md.
+ENV PHP_FPM_MAX_CHILDREN=24
+COPY docker/php/fpm-pool.conf /usr/local/etc/php-fpm.d/zz-pool.conf
 
 # ---- dev: source code is bind-mounted by compose.yaml
 FROM base AS dev

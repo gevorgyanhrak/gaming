@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
 import { sendAway, sendPresence } from './api'
 
-/** How often the game page reports that the player is still there (ADR 0028: quiet for 6 s = disconnected). */
-const EVERY_MS = 2_000
+/** How often the game page reports that the player is still there (ADR 0028: quiet for 10 s = disconnected). */
+const EVERY_MS = 4_000
 
 /**
- * While `active`, tells the server every 2 s that the player is on the game page, and when the page closes or the
+ * While `active`, tells the server every 4 s that the player is on the game page, and when the page closes or the
  * player navigates away — then their return window opens at once (a few seconds before AI takes the seat).
  */
 export function usePresence(roomId: string, active: boolean) {

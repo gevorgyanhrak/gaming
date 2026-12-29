@@ -30,8 +30,8 @@ description: How game-platform's shared backend systems work — Fishka wallet, 
   `features/payments` (`ChipPackages`, on /wallet and in OutOfFishkasDialog; `useZeroBalancePrompt` opens the popup at 0).
 
 ## Rooms, jobs, disconnection, engine contracts
-- Disconnection (ADR 0028): `RoomPresence` (presence every 2 s, `POST /rooms/{room}/away` keepalive on close/leave, sweep
-  every second, `presence.offline_after_seconds` 6 / `presence.return_seconds` 5), `ReplaceAwayJob`,
+- Disconnection (ADR 0028): `RoomPresence` (presence every 4 s, `POST /rooms/{room}/away` keepalive on close/leave, sweep
+  every second, `presence.offline_after_seconds` 10 / `presence.return_seconds` 5), `ReplaceAwayJob`,
   `GameActionService::replaceAway` (server time under the room lock decides; replaced seats never come back);
   participants carry `return_until` / `replaced`; event `room.seats`. AI may move for an inactive seat only with an `auto:` id.
 - Gameplay jobs run on the `game` queue under Horizon's `supervisor-game` (sleep 0.25 s); `BotTurnJob`,

@@ -52,7 +52,7 @@ function takeoverTable(int $people = 2): array
  */
 function awayFor(GameRoom $room, array $users, User $away): void
 {
-    test()->travel(7)->seconds();
+    test()->travel(11)->seconds();
     foreach ($users as $user) {
         if ($user->id !== $away->id) {
             test()->actingAs($user)->postJson("/api/v1/rooms/{$room->public_id}/presence")->assertNoContent();

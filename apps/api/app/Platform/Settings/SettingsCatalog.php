@@ -50,7 +50,7 @@ final class SettingsCatalog
             new SettingDefinition('matchmaking.start_seconds', SettingType::Integer, 10, rules: ['required', 'integer', 'min:3', 'max:600']),
             // ADR 0028: silence after which a player counts as disconnected, and the window they have to come back
             // before AI takes their seat for good.
-            new SettingDefinition('presence.offline_after_seconds', SettingType::Integer, 6, rules: ['required', 'integer', 'min:3', 'max:120']),
+            new SettingDefinition('presence.offline_after_seconds', SettingType::Integer, 10, rules: ['required', 'integer', 'min:3', 'max:120']),
             new SettingDefinition('presence.return_seconds', SettingType::Integer, 5, public: true, rules: ['required', 'integer', 'min:1', 'max:120']),
             new SettingDefinition('matchmaking.max_concurrent_games', SettingType::Integer, 1, rules: ['required', 'integer', 'min:1', 'max:10']),
             new SettingDefinition('reactions.enabled', SettingType::Boolean, true, public: true, rules: ['boolean']),

@@ -10,6 +10,13 @@ tests and build before pushing; keep the agent files current (`.claude/agents/`,
 
 ## Now
 
+**Owner 2026-12-29 "how many players does Laravel hold?" → load test, then "yes" to the fixes:** staying on Laravel.
+- [x] Tables left open after many players dropped at once (deadlock on ranking rows; the seat was marked replaced while the
+      game stayed open), presence every 4 s, 24 php-fpm processes, the `uv` extension for Reverb, `php artisan optimize`.
+      Measured on 5 cores: AI games 50 → about 100 players (bots are the limit), people only 200 → about 300. Numbers in
+      `docs/DEPLOYMENT.md` §2.
+- [ ] Next limit, not started: the processor time of the bots, Blot above all (about 0.2 s a turn).
+
 **Owner 2026-12-29 "review the whole site as a senior UI/UX designer, mobile above all; Blot is the main game, then Poker,
 then Durak":** review and rules in `docs/design/MOBILE_FIRST_REVIEW.md` — [x] order everywhere (migration
 `2026_12_29_100000`), home, header and tab bar; [x] Blot, Poker, Durak phone tables on one screen; [x] game page, games,

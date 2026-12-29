@@ -247,10 +247,13 @@ class GameActionService
                 return true;
             }
 
-            $seat->forceFill(['replaced_at' => now()])->save();
-            $this->othersPlayOn($room, $seat)
-                ? $this->depart($room, $current, $seat, null, GameMove::ABANDON)
-                : $this->end($room, $current, $seat, GameMove::ABANDON, null);
+            // Together or not at all: a seat marked as replaced in a game that failed to end would never be tried again.
+            DB::transaction(function () use ($room, $current, $seat) {
+                $seat->forceFill(['replaced_at' => now()])->save();
+                $this->othersPlayOn($room, $seat)
+                    ? $this->depart($room, $current, $seat, null, GameMove::ABANDON)
+                    : $this->end($room, $current, $seat, GameMove::ABANDON, null);
+            });
 
             return true;
         });

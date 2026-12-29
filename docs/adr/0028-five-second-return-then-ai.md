@@ -32,6 +32,15 @@
    banners: disconnected / back / AI took the seat (small, never a popup). The games-in-progress bar has a
    "Return to the game" button and states the window.
 
+## Addendum (2026-12-29): lighter presence, and windows that always end
+
+- The page reports every 4 s (was 2 s) and `presence.offline_after_seconds` defaults to 10 (was 6): in a load test
+  these reports were about 3/4 of all requests. A closed page still says so at once; only a silent loss (no internet)
+  is noticed later. The 5-second return window is unchanged.
+- Taking the seat (`replaced_at`) and ending the game are one transaction. Before, a deadlock while the game ended left
+  the seat marked as replaced and the game open for good. `ReplaceAwayJob` retries, and the sweep queues it again when a
+  window is 5 s overdue.
+
 ## Consequences
 
 - The old `matchmaking.abandon_after_seconds` setting and AiTakeover's temporary stand-in (`standIn`/`handBack`) are

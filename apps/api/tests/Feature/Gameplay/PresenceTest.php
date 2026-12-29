@@ -3,6 +3,7 @@
 use App\Enums\ParticipantResult;
 use App\Enums\RoomStatus;
 use App\Enums\RoomType;
+use App\Gameplay\Bots\AiPlayers;
 use App\Gameplay\Broadcasting\RoomSeatsChanged;
 use App\Gameplay\Lifecycle\ReplaceAwayJob;
 use App\Gameplay\Lifecycle\RoomPresence;
@@ -12,6 +13,7 @@ use App\Gameplay\Rooms\RoomStateStore;
 use App\Models\Game;
 use App\Models\GameRoom;
 use App\Models\User;
+use Database\Seeders\BotSeeder;
 use Database\Seeders\GameModeSeeder;
 use Database\Seeders\GameSeeder;
 use Illuminate\Support\Facades\Event;
@@ -34,7 +36,7 @@ function presenceRoom(): array
 /** $user's page goes quiet past the offline limit while the others keep reporting; then the sweep runs. */
 function goesQuiet(GameRoom $room, User $user, array $others): void
 {
-    test()->travel(7)->seconds();
+    test()->travel(11)->seconds();
     foreach ($others as $other) {
         test()->actingAs($other)->postJson("/api/v1/rooms/{$room->public_id}/presence")->assertNoContent();
     }
@@ -118,6 +120,47 @@ it('opens the window at once when the page closes (the beacon), not after the si
 
     expect($room->participants()->where('user_id', $alice->id)->sole()->disconnected_at)->not->toBeNull();
     Queue::assertPushed(ReplaceAwayJob::class);
+});
+
+it('ends the game on the next try when the first one fails, instead of leaving the table open', function () {
+    $this->seed([GameSeeder::class, GameModeSeeder::class, BotSeeder::class]);
+    $mode = Game::query()->where('slug', 'checkers')->sole()->modes()->first();
+    $alice = User::factory()->create();
+    $room = app(RoomService::class)->createStarted($mode, RoomType::Bot, [$alice, ...app(AiPlayers::class)->seats($mode->game, 1)]);
+    app(RoomPresence::class)->away($room, $room->participants()->where('user_id', $alice->id)->sole());
+    $this->travel(5)->seconds();
+
+    // The database refuses to end the game once (as in a deadlock).
+    $failures = 1;
+    GameRoom::updating(function (GameRoom $r) use (&$failures) {
+        if ($r->status === RoomStatus::Finished && $failures-- > 0) {
+            throw new RuntimeException('Deadlock');
+        }
+    });
+
+    expect(fn () => windowEnds($room, $alice))->toThrow(RuntimeException::class)
+        ->and($room->participants()->where('user_id', $alice->id)->sole()->replaced_at)->toBeNull();
+
+    windowEnds($room, $alice);
+    expect($room->fresh()->status)->toBe(RoomStatus::Finished)
+        ->and($room->participants()->where('user_id', $alice->id)->sole()->is_active)->toBeFalse();
+});
+
+it('queues the end of a return window again when its job was lost', function () {
+    [$room, $alice, $bob] = presenceRoom();
+    goesQuiet($room, $alice, [$bob]);
+    $seat = $room->participants()->where('user_id', $alice->id)->sole()->id;
+    $queued = fn () => Queue::pushed(ReplaceAwayJob::class, fn (ReplaceAwayJob $job) => $job->participantId === $seat)->count();
+    expect($queued())->toBe(1);
+
+    $this->travel(9)->seconds();
+    app(RoomPresence::class)->sweep();
+    expect($queued())->toBe(1); // the first may still be on its way
+
+    $this->travel(2)->seconds();
+    app(RoomPresence::class)->sweep();
+    app(RoomPresence::class)->sweep();
+    expect($queued())->toBe(2);
 });
 
 it('keeps the game going while both players are on the page', function () {

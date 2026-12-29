@@ -83,8 +83,16 @@ class Rankings
             return;
         }
 
-        DB::table('game_points')->insertOrIgnore([...$owner, 'game_id' => $game->id, 'created_at' => now(), 'updated_at' => now()]);
-        $row = DB::table('game_points')->where('game_id', $game->id)->where($owner)->lockForUpdate()->first();
+        // Find the row first, then lock just that row by its id. Inserting every time, or locking by owner (MySQL scans
+        // a small table and locks all of it), made games that ended together deadlock.
+        $mine = DB::table('game_points')->where('game_id', $game->id)->where($owner);
+        $id = (clone $mine)->value('id');
+        if ($id === null) {
+            DB::table('game_points')->insertOrIgnore([...$owner, 'game_id' => $game->id, 'created_at' => now(), 'updated_at' => now()]);
+            $row = $mine->lockForUpdate()->first();
+        } else {
+            $row = DB::table('game_points')->where('id', $id)->lockForUpdate()->first();
+        }
         if ($row === null) {
             return;
         }

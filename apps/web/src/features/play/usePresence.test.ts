@@ -7,13 +7,13 @@ describe('usePresence', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  it('reports every 2 seconds, and says at once when the page closes or the player leaves the table', () => {
+  it('reports every 4 seconds, and says at once when the page closes or the player leaves the table', () => {
     const seen = vi.spyOn(api, 'sendPresence').mockResolvedValue(null)
     const away = vi.spyOn(api, 'sendAway').mockImplementation(() => undefined)
 
     const { unmount } = renderHook(() => usePresence('room-1', true))
     expect(seen).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(4000)
+    vi.advanceTimersByTime(8000)
     expect(seen).toHaveBeenCalledTimes(3)
 
     window.dispatchEvent(new Event('pagehide'))

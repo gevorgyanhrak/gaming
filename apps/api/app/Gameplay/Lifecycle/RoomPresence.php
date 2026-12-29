@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Whether players are still at their game (ADR 0028). The game page reports every 2 s and says when it closes; a
+ * Whether players are still at their game (ADR 0028). The game page reports every 4 s and says when it closes; a
  * player not seen for `presence.offline_after_seconds`, or whose page closed, is disconnected: the others see a
  * countdown and play on, and the player has `presence.return_seconds` to come back. Back in time: nothing changed.
  * Not back (ReplaceAwayJob, exactly at the end of the window), or gone to another game: AI takes the seat for the
@@ -22,6 +22,9 @@ use Illuminate\Support\Facades\Cache;
  */
 class RoomPresence
 {
+    /** How long after a return window's end its job may still be on its way. */
+    private const OVERDUE_SECONDS = 5;
+
     public function __construct(
         private readonly GameActionService $actions,
         private readonly RoomStateStore $rooms,
@@ -87,7 +90,12 @@ class RoomPresence
         $rooms = GameRoom::query()->where('status', RoomStatus::Active)->with('participants')->get();
         foreach ($rooms as $room) {
             foreach ($room->participants as $participant) {
-                if ($participant->user_id === null || ! $participant->is_active || $participant->ai_controlled || $participant->disconnected_at !== null) {
+                if ($participant->user_id === null || ! $participant->is_active || $participant->ai_controlled) {
+                    continue;
+                }
+                if ($participant->disconnected_at !== null) {
+                    $this->finishOverdue($room, $participant);
+
                     continue;
                 }
                 $last = $this->store()->get($this->key($room, $participant));
@@ -98,6 +106,16 @@ class RoomPresence
                     $this->away($room, $participant);
                 }
             }
+        }
+    }
+
+    /** The job that ends a return window was lost or gave up: queue it again (at most every 10 s). */
+    private function finishOverdue(GameRoom $room, GameParticipant $seat): void
+    {
+        $overdue = $seat->replaced_at === null && $seat->disconnected_at !== null
+            && Carbon::parse($seat->disconnected_at)->addSeconds($this->window() + self::OVERDUE_SECONDS)->isPast();
+        if ($overdue && $this->store()->add("presence-overdue:{$seat->id}", true, 10)) {
+            ReplaceAwayJob::dispatch($room->id, $seat->id);
         }
     }
 

@@ -39,7 +39,9 @@ class GameFinisher
     {
         $finishedAt = now();
 
-        foreach ($room->participants as $participant) {
+        // AI players sit at many tables: always taking them in the same order keeps games that end together from
+        // waiting for each other's ranking rows (a deadlock).
+        foreach ($room->participants->sortBy(fn (GameParticipant $p) => [$p->bot_profile_id ?? 0, $p->user_id ?? 0]) as $participant) {
             // Players who left a game that went on already have their result.
             if (! $participant->is_active && $participant->result !== null) {
                 continue;

@@ -19,6 +19,9 @@ class ReplaceAwayJob implements ShouldQueue
 
     public int $tries = 5;
 
+    /** Seconds before another try after an error. */
+    public int $backoff = 1;
+
     public function __construct(public readonly int $roomId, public readonly int $participantId)
     {
         $this->onQueue((string) config('gameplay.queue', 'game'));

@@ -69,6 +69,13 @@ npm ci && npm run build      # → dist/
 Serve `dist/` with a fallback to `index.html` for client-side routes, long cache headers for
 `dist/assets/*` (file names are content-hashed) and no cache for `index.html`.
 
+**Capacity.** Measured 2026-12-29 on 5 cores of an M4 Pro: processor time runs out first, bots above all (a Blot bot's
+turn costs about 0.2 s), then web requests; MySQL and Redis were nearly idle.
+- `PHP_FPM_MAX_CHILDREN` (image default 24): requests answered at once by one API container. Raise it with cores and
+  memory, about 4–5 per core.
+- Reverb needs the `uv` extension (in the image): without it the server stops at about 1,000 connections; with it 3,000
+  held.
+
 ## 3. Release
 
 ```sh
