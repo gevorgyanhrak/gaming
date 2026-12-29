@@ -26,7 +26,10 @@
       "double-ice": "Game maths: Slotopol (open source, MIT). Symbols and screen by this platform; every round is dealt on our server.",
       "halloween": "Game maths: Slotopol (open source, MIT). Symbols and screen by this platform; every round is dealt on our server.",
       "ice-ice-ice": "Game maths: Slotopol (open source, MIT). Symbols and screen by this platform; every round is dealt on our server.",
-      "zeus": "Game maths: Slotopol (open source, MIT). Symbols and screen by this platform; every round is dealt on our server."
+      "zeus": "Game maths: Slotopol (open source, MIT). Symbols and screen by this platform; every round is dealt on our server.",
+      "merry-christmas": "Game maths: Slotopol (open source, MIT). Symbols and screen by this platform; every round is dealt on our server.",
+      "panda": "Game maths: Slotopol (open source, MIT). Symbols and screen by this platform; every round is dealt on our server.",
+      "santa": "Game maths: Slotopol (open source, MIT). Symbols and screen by this platform; every round is dealt on our server."
     }
   },
   "nav": {
@@ -1456,9 +1459,11 @@
     "fillAll": "Fill the whole screen with one of these fruits: every line win ×2.",
     "wildFree": "In free games it stands in for every symbol except the scatter.",
     "freeRule": "{{scatters}} scatters give {{games}} free games.",
+    "freeEach": "Every scatter gives one free game.",
+    "freeAny": "Scatters give {{games}} free games.",
     "freeAgain": "Scatters in free games add more.",
-    "freeWon": "{{games}} FREE GAMES!",
-    "freeMore": "+{{games}} FREE GAMES",
+    "freeWon": "FREE GAMES: {{games}}!",
+    "freeMore": "FREE GAMES: +{{games}}",
     "freeCount": "Free game {{game}} of {{games}}",
     "skip": "Skip",
     "miniRule": "The three small reels spin with every round. Three alike ({{times}}) multiply the whole win.",

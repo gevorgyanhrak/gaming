@@ -351,6 +351,87 @@ const SYMBOLS: Record<string, Draw> = {
     ${gold(id)}
     <path d="M32 56 V26 q4 -7 9 0 V18 q5 -8 10 0 V22 q5 -8 10 0 V32 q5 -6 9 1 V60 L66 70 H36 L18 52 q0 -9 9 -6Z" fill="#b8642c" stroke="#5a2a0a" stroke-width="2.5" stroke-linejoin="round"/><path d="M41 28 V46 M51 24 V46 M61 32 V48" stroke="#5a2a0a" stroke-width="2"/>
     <path d="M32 66 H70 L78 94 H24Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2.5" stroke-linejoin="round"/><path d="M31 74 H71 M28 86 H75" stroke="#7a4a02" stroke-width="2"/><circle cx="51" cy="80" r="4.5" fill="#2a6ad0" stroke="#5a3002" stroke-width="1.5"/>`,
+  // Christmas sets (Merry Christmas, Santa).
+  snowman: (id) => `
+    <path d="M22 54 L4 42 M10 46 L6 36 M78 54 L96 42 M90 46 L94 36" stroke="#6a4018" stroke-width="4" stroke-linecap="round"/>
+    ${ball(`${id}-b`, 50, 72, 25, '#ffffff', '#a8c4e8')}${ball(`${id}-h`, 50, 36, 18, '#ffffff', '#b4cdee')}
+    <path d="M32 50 Q50 60 68 50 L69 58 Q50 67 31 58Z M60 57 L68 76 L59 79 L53 59Z" fill="#d4202c" stroke="#6a060c" stroke-width="1.5"/>
+    <circle cx="43" cy="33" r="2.8" fill="#1a1a2a"/><circle cx="57" cy="33" r="2.8" fill="#1a1a2a"/><path d="M50 37 L66 41 L50 43Z" fill="#ff8a1c" stroke="#a04a04" stroke-width="1"/><path d="M43 46 Q50 51 57 46" fill="none" stroke="#1a1a2a" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="48" cy="73" r="3" fill="#1a1a2a"/><circle cx="48" cy="85" r="3" fill="#1a1a2a"/><path d="M30 21 H70 V25 H30Z M37 4 H63 V21 H37Z" fill="#2a2a3a" stroke="#0a0a14" stroke-width="1.5"/><path d="M37 15 H63 V21 H37Z" fill="#d4202c"/>`,
+  ice: (id) => `
+    <defs><linearGradient id="${id}-i" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8fbff"/><stop offset="1" stop-color="#2a8ad0"/></linearGradient></defs>
+    <circle cx="50" cy="50" r="45" fill="#0f3a7a"/>
+    ${[0, 60, 120, 180, 240, 300].map((a) => `<path d="M50 50 V11 M50 24 L40 14 M50 24 L60 14 M50 36 L41 28 M50 36 L59 28" stroke="url(#${id}-i)" stroke-width="5" stroke-linecap="round" fill="none" transform="rotate(${a} 50 50)"/><circle cx="50" cy="10" r="3" fill="#fff" transform="rotate(${a} 50 50)"/>`).join('')}<path d="M50 38 L60 44 V56 L50 62 L40 56 V44Z" fill="#fff" stroke="#2a8ad0" stroke-width="2"/>`,
+  sled: (id) => `
+    ${gold(id)}
+    <path d="M10 88 H80 Q96 86 92 70" fill="none" stroke="#5a3002" stroke-width="8" stroke-linecap="round"/><path d="M10 88 H80 Q96 86 92 70" fill="none" stroke="url(#${id}-gold)" stroke-width="5" stroke-linecap="round"/><path d="M28 72 V88 M66 72 V88" stroke="#8a5202" stroke-width="5"/>
+    <path d="M22 34 L30 14 L42 28 L56 10 L64 30 L74 22 V46 H22Z" fill="#3a9a4a" stroke="#14501f" stroke-width="2" stroke-linejoin="round"/><rect x="44" y="20" width="18" height="24" fill="#ffd35a" stroke="#8a5202" stroke-width="2"/><path d="M53 20 V44 M44 31 H62" stroke="#d4202c" stroke-width="3"/>
+    <path d="M12 34 C12 22 24 24 24 36 V48 H78 C80 40 92 40 90 50 C88 68 78 74 66 74 H30 C16 74 12 54 12 34Z" fill="#c4142c" stroke="#5a0410" stroke-width="2.5"/><path d="M20 56 H84" stroke="url(#${id}-gold)" stroke-width="4"/>`,
+  house: () => `
+    <rect x="20" y="46" width="60" height="44" fill="#b8703a" stroke="#5a2a0a" stroke-width="2.5"/><path d="M20 58 H80 M20 70 H80 M20 81 H80" stroke="#8a4a1c" stroke-width="2"/><path d="M64 12 H76 V36 H64Z" fill="#8a3a2a" stroke="#4a1408" stroke-width="2"/>
+    <path d="M50 14 L94 50 H6Z" fill="#8a3a2a" stroke="#4a1408" stroke-width="2"/><path d="M50 9 L96 47 Q92 57 86 50 Q80 60 73 50 Q66 60 58 49 Q50 58 42 49 Q34 60 27 50 Q20 60 14 50 Q8 57 4 47Z M62 9 h16 v7 h-16z" fill="#fff" stroke="#9ab4d8" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M42 90 V70 Q50 60 58 70 V90Z" fill="#5a2a0a" stroke="#2a1004" stroke-width="2"/><circle cx="54" cy="79" r="1.8" fill="#ffd35a"/><rect x="25" y="64" width="12" height="13" fill="#ffe27a" stroke="#5a2a0a" stroke-width="2"/><rect x="63" y="64" width="12" height="13" fill="#ffe27a" stroke="#5a2a0a" stroke-width="2"/><path d="M4 90 Q50 82 96 90 V96 H4Z" fill="#fff" stroke="#9ab4d8" stroke-width="1.5"/>`,
+  deer: (id) => `
+    <defs><radialGradient id="${id}-d" cx="42%" cy="32%" r="72%"><stop offset="0" stop-color="#d89a5a"/><stop offset="1" stop-color="#84481a"/></radialGradient></defs>
+    <path d="M38 32 C28 28 22 18 24 6 M29 23 L14 20 M25 14 L14 8 M62 32 C72 28 78 18 76 6 M71 23 L86 20 M75 14 L86 8" fill="none" stroke="#6a4018" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M32 42 C20 32 10 36 8 44 C16 52 26 52 34 50Z M68 42 C80 32 90 36 92 44 C84 52 74 52 66 50Z" fill="url(#${id}-d)" stroke="#5a2a0a" stroke-width="2"/>
+    <path d="M50 26 C68 26 72 40 69 54 C68 64 66 72 64 78 C60 90 40 90 36 78 C34 72 32 64 31 54 C28 40 32 26 50 26Z" fill="url(#${id}-d)" stroke="#5a2a0a" stroke-width="2.5"/><ellipse cx="50" cy="75" rx="13" ry="11" fill="#f2d4a8"/>
+    <circle cx="41" cy="50" r="4" fill="#1a1010"/><circle cx="59" cy="50" r="4" fill="#1a1010"/><circle cx="42" cy="49" r="1.3" fill="#fff"/><circle cx="60" cy="49" r="1.3" fill="#fff"/>${ball(`${id}-n`, 50, 69, 8, '#ff7a6a', '#b0081e')}<path d="M43 80 Q50 85 57 80" fill="none" stroke="#5a2a0a" stroke-width="2" stroke-linecap="round"/>`,
+  gnomes: () => `
+    ${[[30, 0, '#d4202c', '#6a060c'], [70, 4, '#2a9a4a', '#0a4a1c']].map(([x, y, c, d]) => `<g transform="translate(${x} ${y})"><path d="M-20 92 Q-22 58 0 58 Q22 58 20 92Z" fill="${c}" stroke="${d}" stroke-width="2"/><path d="M-19 44 C-20 74 -8 88 0 90 C8 88 20 74 19 44Z" fill="#fff" stroke="#9aaac8" stroke-width="2"/><path d="M-23 46 Q-12 34 0 4 Q14 32 23 46 Q0 54 -23 46Z" fill="${c}" stroke="${d}" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="52" r="6.5" fill="#f2b48a" stroke="#a0683a" stroke-width="1.5"/><circle cx="0" cy="5" r="5" fill="#fff" stroke="#9aaac8" stroke-width="1.5"/></g>`).join('')}<path d="M4 94 H96" stroke="#c8dcf4" stroke-width="5" stroke-linecap="round"/>`,
+  'christmas-tree': (id) => `
+    <defs><linearGradient id="${id}-t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ad06a"/><stop offset="1" stop-color="#0c5a24"/></linearGradient></defs>
+    <rect x="43" y="80" width="14" height="14" fill="#7a4418" stroke="#3a1c04" stroke-width="2"/>
+    <path d="M50 14 L68 38 H60 L78 60 H67 L88 84 H12 L33 60 H22 L40 38 H32Z" fill="url(#${id}-t)" stroke="#063a14" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M36 42 Q50 50 64 42 M28 64 Q50 74 72 64" fill="none" stroke="#ffd35a" stroke-width="3"/>${[[45, 34, '#ff4d3d'], [40, 54, '#4dc8ff'], [58, 56, '#ff4d3d'], [30, 77, '#ff4d3d'], [50, 78, '#ffb01d'], [70, 77, '#4dc8ff']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="${c}" stroke="rgba(0,0,0,.4)"/>`).join('')}
+    <path d="M50 2 l4 9 10 1 -8 6 3 9 -9 -5 -9 5 3 -9 -8 -6 10 -1z" fill="#ffd35a" stroke="#a86a05" stroke-width="1.5"/>`,
+  socks: () => `
+    <path d="M34 22 H68 V56 C74 62 72 66 64 72 L44 88 C28 98 10 84 20 70 C26 64 34 60 34 50Z" fill="#d4202c" stroke="#6a060c" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 70 C10 84 28 98 42 89 C40 78 32 70 20 70Z M68 50 V56 C74 62 72 66 64 72 L61 74 C56 66 58 54 68 50Z" fill="#2a9a4a" stroke="#0a4a1c" stroke-width="1.5"/>
+    <path d="M34 40 H68" stroke="#fff" stroke-width="4" stroke-dasharray="5 4"/><path d="M28 10 H74 Q80 18 74 27 H28 Q22 18 28 10Z" fill="#fff" stroke="#9aaac8" stroke-width="2"/><path d="M74 12 q12 0 8 12" fill="none" stroke="#6a060c" stroke-width="3"/>`,
+  balls: (id) => `
+    ${gold(id)}
+    <path d="M34 4 V24 M68 4 V38" stroke="#8a6a1a" stroke-width="2.5"/><rect x="28" y="22" width="12" height="9" rx="2" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="1.5"/><rect x="62" y="36" width="12" height="9" rx="2" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="1.5"/>
+    ${ball(`${id}-r`, 34, 53, 24, '#ff8a7a', '#9a0818')}<path d="M11 48 Q34 60 57 48 M11 57 Q34 70 57 57" fill="none" stroke="#ffd35a" stroke-width="3"/>${ball(`${id}-b`, 68, 68, 24, '#8ac8ff', '#123a9a')}<path d="M68 53 l4 10 10 1 -8 7 3 10 -9 -6 -9 6 3 -10 -8 -7 10 -1z" fill="#fff" opacity=".9"/><circle cx="25" cy="42" r="5" fill="#fff" opacity=".7"/>`,
+  sweets: () => `
+    <path d="M36 92 V34 C36 8 74 8 74 34 V42" fill="none" stroke="#8a1420" stroke-width="19" stroke-linecap="round"/><path d="M36 92 V34 C36 8 74 8 74 34 V42" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/><path d="M36 92 V34 C36 8 74 8 74 34 V42" fill="none" stroke="#e0202c" stroke-width="15" stroke-dasharray="9 10"/>
+    <path d="M36 64 C20 50 12 58 16 70 C20 78 30 72 36 66 C42 72 54 78 58 70 C62 58 50 50 36 64Z M34 68 L24 88 M38 68 L50 88" fill="#2a9a4a" stroke="#0a4a1c" stroke-width="2.5" stroke-linejoin="round"/><circle cx="36" cy="66" r="5" fill="#ffd35a" stroke="#8a5202" stroke-width="1.5"/>`,
+  present: (id) => `
+    <defs><linearGradient id="${id}-p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a9aff"/><stop offset="1" stop-color="#1c2e9a"/></linearGradient></defs>
+    <path d="M50 32 C38 6 14 10 20 24 C24 32 40 32 50 32 C60 32 76 32 80 24 C86 10 62 6 50 32Z" fill="none" stroke="#a8740a" stroke-width="10"/><path d="M50 32 C38 6 14 10 20 24 C24 32 40 32 50 32 C60 32 76 32 80 24 C86 10 62 6 50 32Z" fill="none" stroke="#ffd35a" stroke-width="6.5"/>
+    <rect x="16" y="46" width="68" height="46" rx="3" fill="url(#${id}-p)" stroke="#0c1650" stroke-width="2.5"/><rect x="10" y="32" width="80" height="17" rx="3" fill="url(#${id}-p)" stroke="#0c1650" stroke-width="2.5"/><path d="M43 32 H57 V92 H43Z" fill="#ffd35a" stroke="#a8740a" stroke-width="1.5"/>`,
+  bells: (id) => `
+    <g transform="translate(-6 14) rotate(14 50 50) scale(.72)">${SYMBOLS.bell!(`${id}-1`)}</g><g transform="translate(36 14) rotate(-14 30 50) scale(.72)">${SYMBOLS.bell!(`${id}-2`)}</g>
+    <path d="M50 22 C34 4 16 10 22 24 C28 32 42 28 50 22 C58 28 72 32 78 24 C84 10 66 4 50 22Z" fill="#d4202c" stroke="#6a060c" stroke-width="2.5"/><circle cx="50" cy="22" r="6" fill="#ff6a5a" stroke="#6a060c" stroke-width="2"/>`,
+  // Panda set.
+  bonsai: (id) => `
+    <path d="M50 78 C46 64 60 60 50 48 C44 40 34 42 28 36 M52 56 C62 52 66 46 74 44" fill="none" stroke="#5a3010" stroke-width="8" stroke-linecap="round"/>
+    ${ball(`${id}-1`, 26, 32, 16, '#8ae06a', '#1a6a24')}${ball(`${id}-2`, 48, 22, 19, '#9aec7a', '#1c7228')}${ball(`${id}-3`, 74, 38, 17, '#8ae06a', '#1a6a24')}
+    ${[[22, 28], [32, 36], [42, 16], [54, 26], [70, 34], [80, 42]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#ffc0d8"/>`).join('')}<path d="M18 74 H82 L76 90 H24Z" fill="#b83a2c" stroke="#5a1008" stroke-width="2.5"/><path d="M14 72 H86 V79 H14Z" fill="#d85a44" stroke="#5a1008" stroke-width="2"/><path d="M28 90 V95 H36 V90 M64 90 V95 H72 V90" fill="#5a1008"/>`,
+  fish: (id) => `
+    <defs><linearGradient id="${id}-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd06a"/><stop offset="1" stop-color="#e0441c"/></linearGradient></defs>
+    <path d="M66 50 C78 28 92 22 96 28 C90 38 90 46 88 50 C90 56 90 64 96 74 C92 80 78 74 66 50Z" fill="url(#${id}-f)" stroke="#7a1c04" stroke-width="2.5"/><path d="M30 34 C40 14 56 18 62 36Z M36 68 C44 84 56 82 58 66Z" fill="#ff7a2c" stroke="#7a1c04" stroke-width="2"/>
+    <path d="M4 52 C16 30 44 26 72 50 C44 78 16 74 4 52Z" fill="url(#${id}-f)" stroke="#7a1c04" stroke-width="2.5"/><path d="M26 36 Q34 52 26 68" fill="none" stroke="#7a1c04" stroke-width="2"/>
+    ${[[36, 44], [36, 58], [46, 51], [56, 46], [56, 57]].map(([x, y]) => `<path d="M${x} ${y! - 5} q8 5 0 10" fill="none" stroke="#fff2c0" stroke-width="2.2"/>`).join('')}<circle cx="17" cy="47" r="5" fill="#fff" stroke="#7a1c04" stroke-width="1.5"/><circle cx="16" cy="47" r="2.4" fill="#1a1010"/>`,
+  fan: (id) => `
+    <defs><linearGradient id="${id}-f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a5a"/><stop offset="1" stop-color="#a0081c"/></linearGradient></defs>
+    <path d="M50 86 L5 40 A64 64 0 0 1 95 40Z" fill="url(#${id}-f)" stroke="#5a0410" stroke-width="2.5" stroke-linejoin="round"/>${[-40, -27, -13, 0, 13, 27, 40].map((a) => `<path d="M50 88 V22" stroke="#ffd35a" stroke-width="2.5" transform="rotate(${a} 50 88)"/>`).join('')}
+    <path d="M27 63 A32 32 0 0 1 73 63" fill="none" stroke="#ffd35a" stroke-width="4"/>${[[30, 38], [50, 30], [70, 38]].map(([x, y]) => `${[0, 72, 144, 216, 288].map((a) => `<circle cx="${x}" cy="${y! - 5}" r="3.4" fill="#ffd0e0" transform="rotate(${a} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="2.4" fill="#ffd35a"/>`).join('')}<circle cx="50" cy="87" r="5" fill="#ffd35a" stroke="#5a3002" stroke-width="1.5"/>`,
+  lamp: (id) => `
+    ${gold(id)}<defs><radialGradient id="${id}-l" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#ff5a3c"/><stop offset="1" stop-color="#b00a1c"/></radialGradient></defs>
+    <path d="M50 2 V14" stroke="#5a3002" stroke-width="3"/><ellipse cx="50" cy="44" rx="37" ry="29" fill="url(#${id}-l)" stroke="#5a0410" stroke-width="2.5"/><path d="M50 15 V73 M50 15 C24 26 24 62 50 73 M50 15 C76 26 76 62 50 73" fill="none" stroke="#7a0818" stroke-width="2"/>
+    <path d="M35 11 H65 V19 H35Z M35 69 H65 V77 H35Z" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2"/><path d="M42 77 V94 M50 77 V98 M58 77 V94" stroke="#e8ac1c" stroke-width="4" stroke-linecap="round"/>`,
+  pot: () => `
+    <path d="M76 40 C96 36 98 66 74 68" fill="none" stroke="#123a8a" stroke-width="7"/><path d="M22 54 C8 50 12 36 4 30 L14 26 C20 34 20 40 28 42Z" fill="#fff" stroke="#123a8a" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M28 34 H72 C86 50 82 78 68 86 H32 C18 78 14 50 28 34Z" fill="#fff" stroke="#123a8a" stroke-width="2.5"/><path d="M28 34 Q50 14 72 34Z" fill="#dfe9ff" stroke="#123a8a" stroke-width="2.5"/><circle cx="50" cy="20" r="5" fill="#2a5ad0" stroke="#123a8a" stroke-width="1.5"/><path d="M32 86 H68 V92 H32Z" fill="#2a5ad0" stroke="#123a8a" stroke-width="1.5"/>
+    <path d="M22 44 Q50 52 78 44" fill="none" stroke="#2a5ad0" stroke-width="3"/>${[0, 72, 144, 216, 288].map((a) => `<path d="M50 65 q-7 -9 0 -14 q7 5 0 14z" fill="#2a5ad0" transform="rotate(${a} 50 65)"/>`).join('')}<circle cx="50" cy="65" r="3.5" fill="#ffd35a"/>`,
+  flower: (id) => `
+    <defs><linearGradient id="${id}-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8ac0"/><stop offset="1" stop-color="#fff0f6"/></linearGradient></defs>
+    <path d="M4 74 Q50 56 96 74 Q50 98 4 74Z" fill="#2a9a4a" stroke="#0a4a1c" stroke-width="2"/>
+    ${[-78, 78, -56, 56, -34, 34, -14, 14, 0].map((a) => `<path d="M50 80 C36 60 38 34 50 ${a === 0 ? 14 : 18} C62 34 64 60 50 80Z" fill="url(#${id}-l)" stroke="#b02a6a" stroke-width="2" transform="rotate(${a} 50 80)"/>`).join('')}<ellipse cx="50" cy="78" rx="11" ry="6" fill="#ffd35a" stroke="#a86a05" stroke-width="1.5"/>`,
+  button: (id) => `
+    ${gold(id)}
+    <circle cx="50" cy="50" r="42" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2.5"/><circle cx="50" cy="50" r="33" fill="none" stroke="#7a4a02" stroke-width="2.5"/><rect x="38" y="38" width="24" height="24" rx="2" fill="#f4f6fc" stroke="#5a3002" stroke-width="2.5"/>
+    ${[0, 90, 180, 270].map((a) => `<path d="M43 24 H57 M50 20 V32 M44 31 H56" stroke="#7a4a02" stroke-width="3" stroke-linecap="round" transform="rotate(${a} 50 50)"/>`).join('')}<path d="M22 32 A34 34 0 0 1 40 17" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>`,
   bar: (id) => `
     <defs><linearGradient id="${id}-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#0a0a0a"/></linearGradient></defs>
     <rect x="12" y="32" width="76" height="36" rx="6" fill="url(#${id}-b)" stroke="#ffd35a" stroke-width="4"/>
@@ -415,6 +496,23 @@ const STYLES: Record<string, Draw> = {
     <path d="M32 34 C34 24 66 24 68 34 V50 C68 64 58 72 50 72 C42 72 32 64 32 50Z" fill="#ffdcb8" stroke="#a0683a" stroke-width="1.5"/><path d="M31 40 C34 26 48 26 50 22 C54 28 66 28 69 40 C74 22 62 14 50 14 C38 14 26 22 31 40Z" fill="#a8541c"/>
     <path d="M37 44 q5 -5 9 0 q-4 4 -9 0z M54 44 q5 -5 9 0 q-4 4 -9 0z" fill="#fff" stroke="#3a1a0a" stroke-width="1.8"/><circle cx="42" cy="44" r="1.9" fill="#1a7a4a"/><circle cx="58" cy="44" r="1.9" fill="#1a7a4a"/><path d="M50 48 L48 55 H52" fill="none" stroke="#c08a5a" stroke-width="1.8"/><path d="M44 61 Q50 58 56 61 Q50 67 44 61Z" fill="#d4304a"/>
     ${[-60, -36, -12, 12, 36, 60].map((a) => `<path d="M50 9 q7 5 0 13 q-7 -8 0 -13z" fill="#4ab04a" stroke="#1d5e1c" stroke-width="1" transform="rotate(${a} 50 48)"/>`).join('')}`,
+  santa: () => `
+    <path d="M22 44 C14 70 34 92 50 92 C66 92 86 70 78 44Z" fill="#fff" stroke="#9aaac8" stroke-width="2.5"/><ellipse cx="50" cy="48" rx="22" ry="17" fill="#f8c8a0" stroke="#b07a4a" stroke-width="1.5"/>
+    <circle cx="41" cy="45" r="2.8" fill="#1a1a2a"/><circle cx="59" cy="45" r="2.8" fill="#1a1a2a"/><circle cx="35" cy="54" r="4.5" fill="#ff8a7a" opacity=".7"/><circle cx="65" cy="54" r="4.5" fill="#ff8a7a" opacity=".7"/><path d="M50 58 C40 54 32 62 28 60 C32 70 44 70 50 63 C56 70 68 70 72 60 C68 62 60 54 50 58Z" fill="#fff" stroke="#9aaac8" stroke-width="1.5"/><circle cx="50" cy="53" r="5.5" fill="#f09a78"/>
+    <path d="M22 34 C26 8 54 0 74 12 C86 18 90 30 90 42 L80 40 C78 30 74 28 70 28 L78 36Z" fill="#d4202c" stroke="#6a060c" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 30 Q50 20 82 30 Q88 36 82 42 Q50 32 18 42 Q12 36 18 30Z" fill="#fff" stroke="#9aaac8" stroke-width="2"/><circle cx="88" cy="46" r="7" fill="#fff" stroke="#9aaac8" stroke-width="2"/>
+    <rect x="12" y="76" width="76" height="20" rx="7" fill="#0c5a24" stroke="#ffd35a" stroke-width="3"/><text x="50" y="92" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="16" fill="#ffe27a">WILD</text>`,
+  wreath: (id) => `
+    <circle cx="50" cy="50" r="33" fill="none" stroke="#0c5a24" stroke-width="22"/>${[...Array(18)].map((_, i) => `<path d="M50 6 q10 9 0 20 q-10 -11 0 -20z" fill="${i % 2 ? '#3ab04a' : '#1c8a34'}" stroke="#063a14" stroke-width="1" transform="rotate(${i * 20} 50 50)"/>`).join('')}
+    ${[30, 100, 170, 240, 310].map((a, i) => `<g transform="rotate(${a} 50 50)">${ball(`${id}-${i}`, 50, 17, 6, i % 2 ? '#fff2a0' : '#ff8a7a', i % 2 ? '#c48a02' : '#a0081c')}</g>`).join('')}
+    <path d="M50 78 C36 60 20 66 24 80 C28 92 42 84 50 78 C58 84 72 92 76 80 C80 66 64 60 50 78Z M46 80 L36 98 M54 80 L64 98" fill="#d4202c" stroke="#6a060c" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="78" r="6" fill="#ffd35a" stroke="#8a5202" stroke-width="1.5"/>`,
+  panda: (id) => `
+    <circle cx="23" cy="20" r="13" fill="#1a1a24"/><circle cx="77" cy="20" r="13" fill="#1a1a24"/>${ball(`${id}-h`, 50, 44, 36, '#ffffff', '#c8d0de')}
+    <ellipse cx="35" cy="42" rx="9" ry="12" fill="#1a1a24" transform="rotate(24 35 42)"/><ellipse cx="65" cy="42" rx="9" ry="12" fill="#1a1a24" transform="rotate(-24 65 42)"/><circle cx="37" cy="41" r="4" fill="#fff"/><circle cx="63" cy="41" r="4" fill="#fff"/><circle cx="38" cy="41" r="2" fill="#1a1a24"/><circle cx="62" cy="41" r="2" fill="#1a1a24"/>
+    <ellipse cx="50" cy="55" rx="6" ry="4" fill="#1a1a24"/><path d="M50 59 V63 M42 64 Q50 71 58 64" fill="none" stroke="#1a1a24" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="12" y="76" width="76" height="20" rx="7" fill="#a0081c" stroke="#ffd35a" stroke-width="3"/><text x="50" y="92" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="16" fill="#ffe27a">WILD</text>`,
+  yinyang: (id) => `
+    ${gold(id)}
+    <circle cx="50" cy="50" r="45" fill="url(#${id}-gold)" stroke="#5a3002" stroke-width="2"/><circle cx="50" cy="50" r="37" fill="#fff" stroke="#5a3002" stroke-width="2"/><path d="M50 13 A37 37 0 0 1 50 87 A18.5 18.5 0 0 1 50 50 A18.5 18.5 0 0 0 50 13Z" fill="#1a1a24"/><circle cx="50" cy="31.5" r="6" fill="#1a1a24"/><circle cx="50" cy="68.5" r="6" fill="#fff"/>`,
 }
 
 /** The picture for a symbol (an unknown one: its name on a tile, so a new game never shows a blank). */

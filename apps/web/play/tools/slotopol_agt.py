@@ -17,6 +17,9 @@ BRANCH = 'backup/before-slotopol-restore-2026-11-18'
 BASE = 'services/slot-engine/game/slot'
 OUT = Path(__file__).resolve().parents[4] / 'apps/api/app/Platform/Slots/House/Agt/data'
 TARGET_RTP = 96.0
+# Reel sets whose published figure is wrong: every other Merry Christmas set equals the exact enumeration to the last
+# digit, this one gives 95.960043 %.
+MISLABELLED = {'merrychristmas': {95.951355}}
 
 
 def show(path: str) -> str:
@@ -49,11 +52,11 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
     # Three-reel games: one pay per symbol, for the whole line.
     whole = re.search(r'var LinePay = \[sn\]float64\{(.*?)\n\}', rule, re.S)
     for pay, name in re.findall(r'(\d+),\s*//\s*\d+\s+([^\n(]+)', whole.group(1)) if whole else []:
-        symbols.append(name.strip())
+        symbols.append(name.strip().replace(' ', '-'))
         line_pay.append([0] * (sx - 1) + [int(pay)] if int(pay) else [])
     pay_block = '' if whole else re.search(r'var LinePay = \[sn\]\[\d\]float64\{(.*?)\n\}', rule, re.S).group(1)
     for row, name in re.findall(r'\{([^}]*)\},\s*//\s*\d+\s+([^\n(]+)', pay_block):
-        symbols.append(name.strip())
+        symbols.append(name.strip().replace(' ', '-'))
         nums = [float(x) for x in row.split(',') if x.strip()]
         line_pay.append([int(x) if x == int(x) else x for x in nums] + [0] * (sx - len(nums)) if nums else [])
     def scatter_pays(name: str) -> list[float]:
@@ -81,6 +84,10 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
             'awards': [0] * (need - 1) + [int((total or inline).group(2))],
             **({'wild_mode': 'substitute'} if 'g.FSR > 0' in rule else {}),
         }
+    elif re.search(r'count := g\.SymNum\(scat\); count > 0', rule):
+        # Scatters that only give free games: one each (Panda), or a fixed number however many land (Santa).
+        fixed = re.search(r'\bFS:  (\d+),', rule)
+        free = {'awards': [int(fixed.group(1))] if fixed else list(range(1, sx * sy + 1))}
     elif re.search(r'\bFS: ', rule):
         raise SystemExit('free games this converter does not know')
 
@@ -93,6 +100,8 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
         wild_mode = 'expanding'  # a wild anywhere on reels 2–4 turns the whole reel wild; the wild itself pays nothing
     elif 'numw' in rule:
         wild_mode = 'substitute'  # stands in for line symbols, and pays its own run when that pays more
+    elif 'sx == wild' in rule and 'g.FSR > 0' not in rule:
+        wild_mode = 'substitute'  # three-reel games (Panda): three wilds are the only run a wild has of its own
     else:
         wild_mode = 'none'
 
@@ -122,7 +131,7 @@ def main(game: str, slug: str, title: str, lnum: int | None = None) -> None:
     sets = {}
     for key, body in re.findall(r'\n([\d.]+):\n((?:  - \[[^\]]*\][^\n]*\n?)+)', data):  # a reel may end with '# length'
         sets[float(key)] = [[int(n) - 1 for n in r.split(',')] for r in re.findall(r'\[([^\]]*)\]', body)]
-    rtp = min((k for k in sets if k <= 96.5), key=lambda k: abs(k - TARGET_RTP))
+    rtp = min((k for k in sets if k <= 96.5 and k not in MISLABELLED.get(game, set())), key=lambda k: abs(k - TARGET_RTP))
 
     out = {
         'source': f'Slotopol (MIT) game/slot/agt/{game}, reels at {rtp}% RTP',

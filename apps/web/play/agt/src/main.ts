@@ -221,7 +221,7 @@ async function playFree(round: Round, bet: number) {
   say(t('freeWon', { games: total }), true)
   stage.classList.add('free')
   render()
-  await pause(still ? 900 : 2200)
+  await pause(still || total <= 3 ? 1200 : 2200) // a few games come often: a short announcement
   for (const [index, spin] of round.free.spins.entries()) {
     if (skipFree) break
     label.textContent = t('freeCount', { game: index + 1, games: total })
@@ -343,6 +343,14 @@ async function play() {
   }
 }
 
+/** How the scatters give free games: one each, any number of them, or so many for so many. */
+function freeRule(): string {
+  const awards = layout.free?.awards ?? []
+  if (awards.length > 1 && awards.every((games, i) => games === i + 1)) return t('freeEach')
+  if (awards.length === 1) return t('freeAny', { games: awards[0] })
+  return awards.map((games, i) => (games > 0 ? t('freeRule', { scatters: i + 1, games }) : '')).join(' ')
+}
+
 function payTable() {
   const rows = layout.symbols
     .map((name, i) => ({ name, pays: layout.line_pay[i] ?? [] }))
@@ -359,7 +367,9 @@ function payTable() {
       .map(({ name, pays }) => {
         const special =
           name === layout.scatter
-            ? `<p>${t('scatterRule')}</p><ul>${line(layout.scatter_pay)}</ul>`
+            ? layout.scatter_pay.some((p) => p > 0)
+              ? `<p>${t('scatterRule')}</p><ul>${line(layout.scatter_pay)}</ul>`
+              : `<p>${freeRule()}</p>`
             : name === layout.scatter2
               ? `<p>${t('scatter2Rule')}</p><ul>${line(layout.scatter2_pay ?? [])}</ul>`
               : name === layout.wild
@@ -369,7 +379,7 @@ function payTable() {
       })
       .join('')}</div>
     ${layout.fill ? `<p class="rules">${t({ left: 'fillLeft', center: 'fillCenter', all: 'fillAll' }[layout.fill.from])}</p><div class="fill-icons">${layout.fill.symbols.map((name) => `<span class="icon">${symbolSvg(name, `f-${name}`)}</span>`).join('')}</div>` : ''}
-    ${layout.free ? `<p class="rules">${layout.free.awards.map((games, i) => (games > 0 ? t('freeRule', { scatters: i + 1, games }) : '')).join(' ')} ${t('freeAgain')}</p>` : ''}
+    ${layout.free ? `<p class="rules">${freeRule()} ${t('freeAgain')}</p>` : ''}
     ${layout.mini ? `<p class="rules">${t('miniRule', { times: layout.mini.map((m) => `×${m}`).join(', ') })}</p>` : ''}
     <p class="rules">${t('rules', { lines: layout.lines.length })}</p>`
   overlay.hidden = false

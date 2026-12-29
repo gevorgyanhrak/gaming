@@ -77,6 +77,21 @@ body {
   --bg2: #060e30;
   --accent: #6ab8ff;
 }
+#app[data-theme='christmas'] {
+  --bg1: #0c5a34;
+  --bg2: #02160c;
+  --accent: #ff4d3d;
+}
+#app[data-theme='santa'] {
+  --bg1: #8a1020;
+  --bg2: #1c0208;
+  --accent: #ff5a4a;
+}
+#app[data-theme='panda'] {
+  --bg1: #2f7a3a;
+  --bg2: #06180a;
+  --accent: #9ae04a;
+}
 
 #stage {
   position: absolute;

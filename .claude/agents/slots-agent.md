@@ -34,7 +34,8 @@ Commit or push only when the session that started you says so.
   as the fill multiplier does). Optional data: `fill`, `scatter2` (only when the first scatter doesn't pay), `mini`
   (three small reels; alike = whole win × that), `free`
   (free games by scatter count, inside the round; `playFree` in the client). If the exact RTP misses the published one,
-  suspect Slotopol's scanner text before the port (Ice Ice Ice). Vite reloads play pages when files change: test in a quiet tree.
+  enumerate the screens for several
+  reel sets: Slotopol's scanner text (Ice Ice Ice) or one set's label (Merry Christmas, `MISLABELLED`) can be wrong. Vite reloads play pages when files change: test in a quiet tree.
 - Casino (Phase B): banners are `casino_banners` (admin Casino → Casino banners; `GET /banners`, `PromoBanners`
   carousel, nothing shown when none; links = app path or https). Slots (ADR 0023, `docs/research/casino-slots.md`):
   `Platform/Slots` — `SlotAdapter` (tag `slot-adapters`, none shipped), `SlotWallet` (signed provider calls

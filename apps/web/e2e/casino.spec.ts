@@ -33,6 +33,9 @@ const SLOTS = [
   'halloween',
   'ice-ice-ice',
   'zeus',
+  'merry-christmas',
+  'panda',
+  'santa',
 ]
 const SIZES = [PHONES[0], PHONES[3], { width: 812, height: 375 }, LARGER[0], LARGER[3]]
 

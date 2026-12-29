@@ -229,7 +229,8 @@ final class AgtSlot implements CreditedHouseSlot, HasClientLayout
         }
         $pay = $this->scatterPay(count($positions), $pays);
 
-        return $pay > 0 ? ['symbol' => $this->game['symbols'][$scatter], 'count' => count($positions), 'amount' => $pay * $times, 'positions' => $positions] : null;
+        // Scatters that only give free games (Panda, Santa) are shown too, with nothing to pay.
+        return $pay > 0 || ($pays === [] && $positions !== []) ? ['symbol' => $this->game['symbols'][$scatter], 'count' => count($positions), 'amount' => $pay * $times, 'positions' => $positions] : null;
     }
 
     /**

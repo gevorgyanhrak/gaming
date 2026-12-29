@@ -26,9 +26,12 @@ final class AgtCatalog
         'halloween' => 'Halloween',
         'ice-ice-ice' => 'Ice Ice Ice',
         'zeus' => 'Zeus',
+        'merry-christmas' => 'Merry Christmas',
+        'panda' => 'Panda',
+        'santa' => 'Santa',
     ];
 
-    public const SLUGS = ['seven-hot', 'ice-fruits', 'lucky-slot', 'gems', 'gems-50', 'hot-clover', 'jokers', 'jokers-100', 'ice-fruits-6', 'cherry-hot', 'valentines-day', 'shining-stars', 'egypt', 'double-ice', 'halloween', 'ice-ice-ice', 'zeus'];
+    public const SLUGS = ['seven-hot', 'ice-fruits', 'lucky-slot', 'gems', 'gems-50', 'hot-clover', 'jokers', 'jokers-100', 'ice-fruits-6', 'cherry-hot', 'valentines-day', 'shining-stars', 'egypt', 'double-ice', 'halloween', 'ice-ice-ice', 'zeus', 'merry-christmas', 'panda', 'santa'];
 
     /** @return list<AgtSlot> */
     public static function slots(): array

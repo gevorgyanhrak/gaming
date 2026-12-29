@@ -73,7 +73,9 @@ function agtExactRtp(AgtSlot $slot): float
     // session is award ÷ (1 − K) games (Wald), each worth a screen under the free games' own wild rule.
     $won = 0.0;
     foreach (agtScatterLaw($slot) as $key => $p) {
-        $won += $p * ($g['free']['awards'][(int) explode(':', $key)[0] - 1] ?? 0);
+        $count = (int) explode(':', $key)[0];
+        // More scatters than the table lists give its last award.
+        $won += $p * ($count === 0 ? 0 : $g['free']['awards'][min($count, count($g['free']['awards'])) - 1]);
     }
     $freeData = ['wild_mode' => $g['free']['wild_mode'] ?? $g['wild_mode']] + $g;
     unset($freeData['free']);
@@ -361,4 +363,21 @@ it('lets the Ice Ice Ice seven stand in for others only in free games', function
         // A star is never replaced, and three stars give 20 games.
         ->and($ice->evaluate([[5, 6, 5], [4, 0, 4], [3, 6, 3]], [], true)['lineWins'])->toBe([])
         ->and($ice->evaluate([[6, 1, 2], [3, 6, 4], [5, 1, 6]])['freeGames'])->toBe(20);
+});
+
+it('gives free games for scatters that pay nothing themselves: one each in Panda, three in Santa', function () {
+    $panda = new AgtSlot('panda'); // wild 0 … button 7, scatter 8
+    $round = $panda->evaluate([[8, 1, 2], [3, 8, 4], [5, 6, 7]]);
+    expect($round['freeGames'])->toBe(2)
+        ->and($round['totalWin'])->toBe(0.0)
+        ->and($round['scatterWin'])->toMatchArray(['count' => 2, 'amount' => 0.0]);
+    // The panda stands in for others at any time, and never for the scatter.
+    expect($panda->line([0, 1, 0]))->toBe(['symbol' => 1, 'count' => 3, 'pay' => 160.0])
+        ->and($panda->line([0, 0, 0]))->toBe(['symbol' => 0, 'count' => 3, 'pay' => 500.0])
+        ->and($panda->line([0, 8, 0]))->toBeNull();
+
+    $santa = new AgtSlot('santa'); // scatter 0 (reel 2 only), wild 1, gnomes 2 …
+    $round = $santa->evaluate([[2, 3, 4, 5], [6, 0, 7, 8], [9, 3, 4, 5], [6, 7, 8, 9]]);
+    expect($round['freeGames'])->toBe(3)
+        ->and(array_map(fn (array $strip) => in_array(0, $strip, true), $santa->data()['reels']))->toBe([false, true, false, false]);
 });

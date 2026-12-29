@@ -47,7 +47,8 @@ per game), one shared client page, symbols drawn in code in the classic style (n
       real spins, balances and mini reels match the server — this commit.
 - [x] 6. Small grids and the free-games engine: Double Ice, Halloween, Ice Ice Ice (3×3), Zeus (4×4); all four equal
       the published RTP — this commit.
-- [ ] 7. More free-spin games: Merry Christmas, Panda (3×3), Santa (4×4); then the 5-reel ones and the AI slot.
+- [x] 7. Merry Christmas, Panda (3×3), Santa (4×4): free games from scatters that pay nothing; exact RTP — this commit.
+- [ ] 8. The 5-reel free-spin games, starting with those needing no new rule (AI slot, Aladdin, Extra Spin III).
 
 **Owner 2026-12-28 Softbet: declined virtual credits — not built.** The provider-independent wallet, approval lock and
 rollback debts (ADRs 0030, 0031; 3 migrations, not run) wait unmerged on the local branch `feature/softbet-integration`.
