@@ -12,7 +12,7 @@ describe('The logo', () => {
     const { router } = renderRoute('/wallet')
 
     const header = await screen.findByRole('banner')
-    const logo = await screen.findAllByRole('link', { name: 'Test Platform' })
+    const logo = await screen.findAllByRole('link', { name: /^Test Platform/ })
     expect(header).toContainElement(logo[0]!)
     await userEvent.click(logo[0]!)
     expect(router.state.location.pathname).toBe('/')

@@ -8,6 +8,7 @@ import { fetchSlots, slotsKey } from '@/features/casino/slots'
 import { GameArtwork } from '@/features/catalog/components/GameArtwork'
 import { useGames } from '@/features/catalog/queries'
 import { useDemoActivity, useOnlineCount } from '@/features/presence/useOnlineCount'
+import { usePublicConfig } from '@/features/platform/usePublicConfig'
 import { useCountUp } from '@/shared/lib/useCountUp'
 import { FishkaIcon } from '@/features/wallet/components/FishkaIcon'
 import { ButtonLink } from '@/shared/ui/Button'
@@ -29,6 +30,8 @@ const FAN = [
 export function HomeHero() {
   const { t, i18n } = useTranslation()
   const { data: user } = useCurrentUser()
+  // The platform's name (an admin setting); a blank line until it's known.
+  const platform = usePublicConfig().data?.name
   const games = useGames()
   const slots = useQuery({ queryKey: slotsKey, queryFn: ({ signal }) => fetchSlots(signal) })
   const online = useOnlineCount()
@@ -52,13 +55,13 @@ export function HomeHero() {
               aria-hidden="true"
               className="size-1.5 rounded-full bg-gold shadow-[0_0_10px_var(--color-gold)]"
             />
-            {t('casino.eyebrow')}
+            {platform ? t('casino.eyebrow', { name: platform }) : '\u00a0'}
           </p>
           <h1 className="hero-title mt-4 text-[2rem] leading-[1.1] font-bold text-balance [animation-delay:80ms] motion-safe:animate-rise sm:text-5xl xl:text-6xl">
             {t('casino.title')}
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-base text-muted [animation-delay:160ms] motion-safe:animate-rise sm:text-lg lg:mx-0">
-            {t('casino.subtitle')}
+            {platform ? t('casino.subtitle', { name: platform }) : '\u00a0'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3 [animation-delay:240ms] motion-safe:animate-rise sm:mt-8 lg:justify-start">
             {user === null ? (

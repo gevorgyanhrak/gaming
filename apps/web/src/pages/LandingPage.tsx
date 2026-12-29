@@ -30,7 +30,7 @@ export function LandingPage() {
 
   return (
     <>
-      {config.data ? <title>{config.data.name}</title> : null}
+      {config.data ? <title>{`${config.data.name} — ${t('footer.tagline')}`}</title> : null}
 
       {user ? <WelcomeStrip user={user} /> : <HomeHero />}
 
@@ -71,7 +71,10 @@ export function LandingPage() {
         className={`surface-walnut ${user ? 'max-sm:hidden' : ''}`}
       >
         <Container className="py-12">
-          <SectionHeading id="club-ranks" title={t('ranks.title')} />
+          <SectionHeading
+            id="club-ranks"
+            title={t('ranks.title', { name: config.data?.name ?? '' })}
+          />
           <RankLadder />
         </Container>
       </section>

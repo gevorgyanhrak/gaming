@@ -17,7 +17,9 @@ describe('Admin-managed platform settings in the app', () => {
     server.use(withConfig({ maintenance: { enabled: true, message: 'Back at noon' } }))
     renderRoute('/games')
 
-    expect(await screen.findByRole('heading', { name: "We'll be right back" })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Test Platform will be right back' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('Back at noon')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Games', level: 1 })).not.toBeInTheDocument()
   })

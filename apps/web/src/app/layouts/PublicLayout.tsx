@@ -152,12 +152,14 @@ export function PublicLayout() {
   useCasinoAmbience(!atTable)
 
   const brand = config.data ? (
-    // The HayBet mark and name (item 7); phones keep the header for search and the balance: the mark alone, the name
-    // for screen readers.
+    // The Bisetka mark, name and tagline; phones keep the header for search and the balance: players see the mark alone,
+    // the name is for screen readers.
     <BrandLogo
       name={config.data.name}
       logoUrl={config.data.logo_url}
-      wordClassName="sr-only text-[1.05rem] sm:not-sr-only"
+      tagline={t('footer.tagline')}
+      // A guest's phone header has room for the name; a player's has the balance there.
+      wordClassName={`sr-only text-[1.05rem] sm:not-sr-only ${user.data === null ? 'min-[390px]:not-sr-only' : ''}`}
     />
   ) : (
     <>
@@ -283,7 +285,7 @@ export function PublicLayout() {
           <Container className="flex flex-col items-center justify-between gap-4 text-sm text-muted sm:flex-row">
             <div className="flex flex-col items-center gap-2 sm:flex-row sm:gap-6">
               <span className="flex items-center gap-2">
-                <BrandMark className="size-6" />
+                <BrandMark className="size-8" />
                 {config.data
                   ? t('footer.copyright', {
                       year: new Date().getFullYear(),

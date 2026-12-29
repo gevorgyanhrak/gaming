@@ -110,6 +110,7 @@
   },
   "footer": {
     "language": "Language",
+    "tagline": "Table games",
     "copyright": "© {{year}} {{name}}",
     "pages": "Legal"
   },
@@ -255,7 +256,7 @@
     "cancel": "Cancel"
   },
   "maintenance": {
-    "title": "We'll be right back",
+    "title": "{{name}} will be right back",
     "body": "We are doing some maintenance. Please check back soon."
   },
   "content": {
@@ -849,7 +850,7 @@
     "recent": "Recently played"
   },
   "ranks": {
-    "title": "Club ranks",
+    "title": "{{name}} ranks",
     "bronze": "Bronze",
     "silver": "Silver",
     "gold": "Gold",
@@ -1218,9 +1219,9 @@
     "collectShort": "Collect {{amount}}"
   },
   "casino": {
-    "eyebrow": "Play-money card club",
+    "eyebrow": "{{name}} · table games",
     "title": "Your seat at the table is waiting",
-    "subtitle": "Blot, Poker and Durak against people and AI — live, free, any time.",
+    "subtitle": "{{name}} is Blot, Poker and Durak against people and AI — live, free, any time.",
     "play": "Play now",
     "join": "Join free",
     "playMoney": "Fishkas are free play money: never sold or cashed out.",

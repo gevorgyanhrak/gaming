@@ -25,8 +25,8 @@ description: How game-platform's shared React UI works — visual identity and b
 - Game themes: `games/themes.ts` (`themeOf(slug)`: image from `assets/themes/<slug>.svg` — our own SVG scenes —, position, size, overlay, accent); `GameBackdrop` paints it as a fixed `-z-10` layer on `GamePage` and `RoomPage`. Quote `url(...)` (`JSON.stringify`): Vite inlines files under 4 KB as data URLs.
 - Backgrounds (item 15): every page, tables included, uses the site's night `.club-room`; no `.classic-scope`, no
   `.table-room`, no per-game page backdrop (`games/themes.ts` now only colours the home showcase cards).
-- Brand (HayBet, item 7): the name is the `general.platform_name` setting; the logo is `shared/ui/BrandMark`
-  (`BrandMark` chip-and-diamond mark, `BrandLogo` = admin upload or mark + two-tone "Hay|Bet"), the same drawing as
+- Brand (Bisetka "սեղանի խաղեր", owner 2026-12-29; was HayBet; a pavilion with a spade): the name is the `general.platform_name` setting; the logo is `shared/ui/BrandMark`
+  (`BrandMark`, `BrandLogo` = admin upload or mark + name + tagline `footer.tagline`); texts take the name as `{{name}}`; the same drawing as
   `public/favicon.svg` and the `index.html` loading screen.
 - Routes (HayBet item 2, 2026-11-20): `/` is the one home (`LandingPage`: guests get `HomeHero`, signed-in players
   `features/home/WelcomeStrip` + favourites, Try next, `DashboardGames`); `/dashboard` is the games section
